@@ -50,6 +50,10 @@ public class RateLimitFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
+        if (Boolean.TRUE.equals(request.getAttribute("parallax.edge.preauthorized"))) {
+            chain.doFilter(request, response);
+            return;
+        }
         boolean expensive = isExpensive(request);
         String bucketKey = (expensive ? "audit:" : "api:")
                 + clientIp(request) + ":" + currentSubject();

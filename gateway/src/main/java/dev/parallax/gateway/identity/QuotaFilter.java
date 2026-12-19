@@ -60,6 +60,10 @@ public class QuotaFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
+        if (Boolean.TRUE.equals(request.getAttribute("parallax.edge.preauthorized"))) {
+            chain.doFilter(request, response);
+            return;
+        }
         Optional<AuthPrincipal> principal = currentPrincipal();
         if (principal.isEmpty() || !principal.get().hasCredential()) {
             chain.doFilter(request, response);

@@ -38,6 +38,7 @@ from parallax.infra.provider import resolve_profile
 from parallax.plugins.code_audit import DEFECT_CLASSES
 from parallax.service.events import RunEventBus
 from parallax.service.metrics import render_prometheus
+from parallax.service.nacos import NacosRegistrar
 from parallax.service.platform_client import PlatformRejected, PlatformUnavailable
 from parallax.service.platform_worker import PlatformWorkerService
 from parallax.service.repair import RepairPlan, RepairService, safe_relative
@@ -95,6 +96,7 @@ def create_app(
     # 事件日志与运行产物放在同一目录：重启后 SSE 可以从磁盘恢复历史。
     bus = RunEventBus(store.root)
     runner = AuditRunner(store, bus, resolved, client_factory=client_factory)
+    nacos_registrar = NacosRegistrar(resolved) if resolved.nacos_addr else None
     install_log_filter(logging.getLogger("parallax"))
 
     @asynccontextmanager
@@ -103,6 +105,8 @@ def create_app(
         recovered = runner.recover()
         if recovered:
             logger.info("已恢复 %d 个未完成审查任务", recovered)
+        if nacos_registrar is not None:
+            await nacos_registrar.start()
         if platform_worker is not None:
             await platform_worker.start()
         try:
@@ -111,6 +115,8 @@ def create_app(
             logger.info("Parallax 服务停止：等待在跑任务收敛")
             if platform_worker is not None:
                 await platform_worker.shutdown()
+            if nacos_registrar is not None:
+                await nacos_registrar.stop()
             await runner.shutdown()
 
     app = FastAPI(
@@ -133,6 +139,7 @@ def create_app(
     if resolved.platform_url and resolved.gateway_internal_token and resolved.platform_source_hosts:
         platform_worker = PlatformWorkerService(resolved, store.root / ".platform-worker")
     app.state.platform_worker = platform_worker
+    app.state.nacos_registrar = nacos_registrar
 
     @app.middleware("http")
     async def internal_boundary(request: Request, call_next):
@@ -612,7 +619,7 @@ def main() -> None:  # pragma: no cover - 便捷启动入口
     uvicorn.run(
         create_app(settings),
         host=os.environ.get("PARALLAX_HOST", "0.0.0.0"),
-        port=int(os.environ.get("PARALLAX_PORT", "8000")),
+        port=int(settings.port),
         log_level=os.environ.get("PARALLAX_LOG_LEVEL", "info"),
     )
 

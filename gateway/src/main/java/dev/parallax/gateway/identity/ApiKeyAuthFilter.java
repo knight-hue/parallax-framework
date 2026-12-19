@@ -48,6 +48,10 @@ public class ApiKeyAuthFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
+        if (Boolean.TRUE.equals(request.getAttribute("parallax.edge.preauthorized"))) {
+            chain.doFilter(request, response);
+            return;
+        }
         String raw = request.getHeader(props.getIdentity().getHeaderName());
         if (raw != null && !raw.isBlank()) {
             apiKeys.resolve(raw.trim()).ifPresent(credential -> {

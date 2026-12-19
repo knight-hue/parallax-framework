@@ -1,0 +1,64 @@
+server:
+  port: ${PARALLAX_AUDIT_PROXY_PORT:8083}
+
+spring:
+  application:
+    name: parallax-audit-proxy
+  profiles:
+    default: cloud
+  mvc:
+    async:
+      # SSE 事件流会持续数分钟，必须放宽 Tomcat 默认 30s 的异步超时
+      request-timeout: 1800000
+
+parallax:
+  edge:
+    trust-token: ${PARALLAX_EDGE_TRUST_TOKEN:}
+  gateway:
+    internal-token: ${PARALLAX_GATEWAY_INTERNAL_TOKEN:}
+    upstream-base-url: ${PARALLAX_UPSTREAM_URL:http://127.0.0.1:8000}
+    connect-timeout-ms: ${PARALLAX_CONNECT_TIMEOUT_MS:5000}
+    read-timeout-ms: ${PARALLAX_READ_TIMEOUT_MS:30000}
+  engine:
+    service-name: parallax-engine
+    feign-url: ${PARALLAX_ENGINE_FEIGN_URL:}
+  platform:
+    feign-url: ${PARALLAX_PLATFORM_FEIGN_URL:}
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      upstream:
+        sliding-window-size: 20
+        minimum-number-of-calls: 10
+        failure-rate-threshold: 60
+        wait-duration-in-open-state: 20s
+        permitted-number-of-calls-in-half-open-state: 3
+  retry:
+    instances:
+      upstreamRead:
+        max-attempts: 2
+        wait-duration: 200ms
+        retry-exceptions:
+          - java.net.ConnectException
+          - java.net.http.HttpConnectTimeoutException
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  prometheus:
+    metrics:
+      export:
+        enabled: true
+
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%X{traceId:-none}] %logger{32} - %msg%n"
+  level:
+    dev.parallax.auditproxy: ${PARALLAX_AUDIT_PROXY_LOG_LEVEL:INFO}

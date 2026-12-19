@@ -1,0 +1,57 @@
+# 云化档（SPRING_PROFILES_ACTIVE=mysql,cloud 或 test,cloud）。
+# 独立档不激活本文件，以下组件全部保持关闭。
+spring:
+  config:
+    import: optional:nacos:parallax-platform.yaml?group=DEFAULT_GROUP&refreshEnabled=true
+  cloud:
+    loadbalancer:
+      nacos:
+        enabled: false
+      cache:
+        enabled: false
+    nacos:
+      server-addr: ${PARALLAX_NACOS_ADDR:127.0.0.1:8848}
+      username: ${PARALLAX_NACOS_USERNAME:}
+      password: ${PARALLAX_NACOS_PASSWORD:}
+      discovery:
+        enabled: true
+        server-addr: ${PARALLAX_NACOS_ADDR:127.0.0.1:8848}
+        username: ${PARALLAX_NACOS_USERNAME:}
+        password: ${PARALLAX_NACOS_PASSWORD:}
+        service: parallax-platform
+        ip: ${PARALLAX_NACOS_INSTANCE_IP:}
+        group: DEFAULT_GROUP
+        namespace: ${PARALLAX_NACOS_NAMESPACE:}
+      config:
+        enabled: true
+        server-addr: ${PARALLAX_NACOS_ADDR:127.0.0.1:8848}
+        username: ${PARALLAX_NACOS_USERNAME:}
+        password: ${PARALLAX_NACOS_PASSWORD:}
+        file-extension: yaml
+        group: DEFAULT_GROUP
+        namespace: ${PARALLAX_NACOS_NAMESPACE:}
+        refresh-enabled: true
+    discovery:
+      enabled: true
+
+parallax:
+  edge:
+    # 下游（平台自身与 audit-proxy）只在 X-Parallax-Edge-Auth 匹配该令牌时信任网关下传的主体头。
+    trust-token: ${PARALLAX_EDGE_TRUST_TOKEN:}
+  runtime:
+    label: platform-local
+  engine:
+    service-name: parallax-engine
+    feign-url: ${PARALLAX_ENGINE_FEIGN_URL:}
+  dispatch:
+    use-discovery: true
+
+management:
+  tracing:
+    sampling:
+      probability: 1.0
+    propagation:
+      type: w3c
+  zipkin:
+    tracing:
+      endpoint: ${PARALLAX_ZIPKIN_ENDPOINT:http://127.0.0.1:9411/api/v2/spans}

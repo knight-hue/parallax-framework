@@ -139,6 +139,27 @@ Docker 执行使用 `--pull=never`、无网络、只读源码/根文件系统、
 
 源仓库永不自动写回。报告中的 `high_confidence` 只表示支持结构；修复的 `regression_passed` 只表示该副本通过指定测试。Docker 并非强租户隔离，敌对代码建议使用独立 VM/专用 worker。
 
+## Spring Cloud Alibaba 云化档（可选，2026-12-19）
+
+默认独立档不变；云化档以叠加方式启用（完整说明与架构见 [../cloud/README.md](../cloud/README.md)）：
+
+```powershell
+# Compose 配置校验（三种组合：现有生产 / 云化 / 云化+生产；需要提供必填令牌变量）
+docker compose --env-file backend/.env -f docker-compose.yml -f docker-compose.production.yml --profile gateway config --quiet
+docker compose --env-file backend/.env -f docker-compose.yml -f docker-compose.cloud.yml --profile gateway --profile cloud config --quiet
+docker compose --env-file backend/.env -f docker-compose.yml -f docker-compose.production.yml -f docker-compose.cloud.yml --profile gateway --profile cloud config --quiet
+
+# 本地多进程冒烟（真 MySQL 3307 / Redis 6379 / Nacos 8848 / Sentinel 8718 / Zipkin 9411）
+cd backend
+.venv\Scripts\python.exe ..\cloud\tools\verify_spring_cloud.py --build --out ..\eval\java-platform\spring-cloud.json
+```
+
+关键环境变量：`PARALLAX_NACOS_ADDR`、`PARALLAX_NACOS_ENABLED`、`PARALLAX_NACOS_INSTANCE_IP`、
+`PARALLAX_EDGE_TRUST_TOKEN`、`PARALLAX_GATEWAY_INTERNAL_TOKEN`、`PARALLAX_ZIPKIN_ENDPOINT`、
+`PARALLAX_SENTINEL_DASHBOARD`、`PARALLAX_SENTINEL_ENABLED`。本地基础设施（Nacos 3.0.3 / Sentinel
+Dashboard 1.8.9 / Zipkin 3.6.1 / Redis）位于 `E:\tools`，脚本会在缺失时尝试启动（Nacos 使用
+`nacos_config` MySQL 库与 8858 控制台端口）。证据与已知限制见 `eval/java-platform/spring-cloud.json`。
+
 ## 备份、恢复与运行边界
 
 单机建议一个 API worker。`runs` 包含任务、事件日志、完整 Claim/manifest、修复凭证和声誉 SQLite；必须一起备份。在停止写入后备份卷，或对 SQLite 使用在线备份 API。MySQL 用 `mysqldump --single-transaction`（细节及恢复演练边界见 MySQL 运维），恢复后用 Flyway validate 和 `/ready` 验证，不使用自动 schema update。未完成任务会在服务重启时恢复；已取消任务不会重跑。

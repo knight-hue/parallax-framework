@@ -1,0 +1,167 @@
+# Parallax Spring Cloud Alibaba 云化档（可选叠加层，不改默认档行为）
+#
+# 用法：
+#   docker compose --env-file backend/.env -f docker-compose.yml -f docker-compose.cloud.yml \
+#       --profile gateway --profile cloud up -d --no-build --pull never
+# 与 docker-compose.production.yml 叠加同样可用（见 docs/OPERATIONS.md）。
+#
+# 拓扑：web → edge(8080) → lb://parallax-platform(原 gateway 服务，内部 8081 映射)
+#                              → lb://parallax-audit-proxy(audit-proxy) → api(Python 引擎)
+#       nacos(8848/8858, MySQL 持久化) · sentinel-dashboard(8718) · zipkin(9411) · redis · mysql
+#
+# 注意：nacos / sentinel-dashboard / zipkin 镜像需本地自备（sentinel 可用自备镜像或另起 jar），
+#       本仓库不自动拉取；本文件在本环境仅做 `docker compose config` 校验。
+
+services:
+  edge:
+    profiles: ["cloud"]
+    build:
+      context: ./cloud
+      dockerfile: Dockerfile
+      args:
+        MODULE: edge-gateway
+    image: parallax-edge:0.1.0
+    container_name: parallax-edge
+    environment:
+      PARALLAX_EDGE_PORT: "8080"
+      PARALLAX_NACOS_ADDR: nacos:8848
+      PARALLAX_NACOS_ENABLED: "true"
+      PARALLAX_REDIS_HOST: redis
+      PARALLAX_REDIS_PORT: "6379"
+      PARALLAX_SENTINEL_ENABLED: "true"
+      PARALLAX_SENTINEL_DASHBOARD: sentinel-dashboard:8718
+      PARALLAX_ZIPKIN_ENDPOINT: http://zipkin:9411/api/v2/spans
+      PARALLAX_GATEWAY_INTERNAL_TOKEN: ${PARALLAX_GATEWAY_INTERNAL_TOKEN:-local-internal-token}
+      PARALLAX_EDGE_TRUST_TOKEN: ${PARALLAX_EDGE_TRUST_TOKEN:-parallax-edge-trust-local}
+    ports:
+      - "127.0.0.1:${PARALLAX_EDGE_PORT:-8080}:8080"
+    depends_on:
+      gateway:
+        condition: service_healthy
+      audit-proxy:
+        condition: service_healthy
+      nacos:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    mem_limit: 512m
+    cpus: 1
+    pids_limit: 256
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    init: true
+
+  audit-proxy:
+    profiles: ["cloud"]
+    build:
+      context: ./cloud
+      dockerfile: Dockerfile
+      args:
+        MODULE: audit-proxy
+    image: parallax-audit-proxy:0.1.0
+    container_name: parallax-audit-proxy
+    environment:
+      PARALLAX_AUDIT_PROXY_PORT: "8083"
+      HEALTH_PORT: "8083"
+      PARALLAX_NACOS_ADDR: nacos:8848
+      PARALLAX_NACOS_ENABLED: "true"
+      PARALLAX_ZIPKIN_ENDPOINT: http://zipkin:9411/api/v2/spans
+      PARALLAX_GATEWAY_INTERNAL_TOKEN: ${PARALLAX_GATEWAY_INTERNAL_TOKEN:-local-internal-token}
+      PARALLAX_EDGE_TRUST_TOKEN: ${PARALLAX_EDGE_TRUST_TOKEN:-parallax-edge-trust-local}
+      PARALLAX_UPSTREAM_URL: http://api:8000
+    expose: ["8083"]
+    depends_on:
+      gateway:
+        condition: service_healthy
+      nacos:
+        condition: service_healthy
+    mem_limit: 512m
+    cpus: 1
+    pids_limit: 256
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    init: true
+
+  nacos:
+    profiles: ["cloud"]
+    image: ${PARALLAX_NACOS_IMAGE:-nacos/nacos-server:v3.0.3}
+    container_name: parallax-nacos
+    environment:
+      MODE: standalone
+      SPRING_SQL_INIT_PLATFORM: mysql
+      MYSQL_SERVICE_HOST: mysql
+      MYSQL_SERVICE_PORT: "3306"
+      MYSQL_SERVICE_DB_NAME: nacos_config
+      MYSQL_SERVICE_DB_PARAM: "characterEncoding=utf8&connectTimeout=1000&socketTimeout=3000&autoReconnect=true&useUnicode=true&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true"
+      MYSQL_SERVICE_USER: ${PARALLAX_NACOS_DB_USER:-root}
+      MYSQL_SERVICE_PASSWORD: ${PARALLAX_MYSQL_ROOT_PASSWORD:-local-development-root}
+      NACOS_AUTH_TOKEN: ${PARALLAX_NACOS_AUTH_TOKEN:-VGhpc0lzTXlDdXN0b21TZWNyZXRLZXkwMTIzNDU2Nzg=}
+      NACOS_AUTH_IDENTITY_KEY: ${PARALLAX_NACOS_AUTH_IDENTITY_KEY:-serverIdentity}
+      NACOS_AUTH_IDENTITY_VALUE: ${PARALLAX_NACOS_AUTH_IDENTITY_VALUE:-parallax-local}
+      NACOS_CONSOLE_PORT: "8858"
+    expose: ["8848", "9848", "9849", "8858"]
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8858/ >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 5s
+      start_period: 60s
+      retries: 10
+    mem_limit: 1g
+    restart: unless-stopped
+    init: true
+
+  sentinel-dashboard:
+    profiles: ["cloud"]
+    # 本地自备镜像（把 sentinel-dashboard-1.8.9.jar 打进镜像或直接另起 jar）；本仓库不拉取
+    image: ${PARALLAX_SENTINEL_IMAGE:-parallax-sentinel-dashboard:1.8.9}
+    container_name: parallax-sentinel-dashboard
+    environment:
+      JAVA_OPTS: "-Dserver.port=8718 -Dcsp.sentinel.dashboard.server=127.0.0.1:8718"
+    expose: ["8718"]
+    mem_limit: 512m
+    restart: unless-stopped
+    init: true
+
+  zipkin:
+    profiles: ["cloud"]
+    image: ${PARALLAX_ZIPKIN_IMAGE:-openzipkin/zipkin:3.6.1}
+    container_name: parallax-zipkin
+    environment:
+      STORAGE_TYPE: mem
+    expose: ["9411"]
+    mem_limit: 512m
+    restart: unless-stopped
+    init: true
+
+  # 原 gateway 服务改为平台服务（parallax-platform）：仍在内部 8080 提供服务，宿主仅回环 8081
+  gateway:
+    ports: !override ["127.0.0.1:${PARALLAX_PLATFORM_PORT:-8081}:8080"]
+    environment:
+      SPRING_PROFILES_ACTIVE: mysql,cloud
+      PARALLAX_NACOS_ADDR: nacos:8848
+      PARALLAX_NACOS_ENABLED: "true"
+      PARALLAX_ZIPKIN_ENDPOINT: http://zipkin:9411/api/v2/spans
+      PARALLAX_EDGE_TRUST_TOKEN: ${PARALLAX_EDGE_TRUST_TOKEN:-parallax-edge-trust-local}
+    depends_on:
+      nacos:
+        condition: service_healthy
+      zipkin:
+        condition: service_started
+      redis:
+        condition: service_healthy
+
+  web:
+    environment:
+      PARALLAX_SERVER_API: http://edge:8080
+    depends_on:
+      gateway:
+        condition: service_healthy
+
+  api:
+    environment:
+      PARALLAX_NACOS_ADDR: nacos:8848

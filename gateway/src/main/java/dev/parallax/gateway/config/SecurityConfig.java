@@ -3,6 +3,7 @@ package dev.parallax.gateway.config;
 import java.nio.charset.StandardCharsets;
 
 import dev.parallax.gateway.auth.JwtAuthFilter;
+import dev.parallax.gateway.cloud.EdgeTrustFilter;
 import dev.parallax.gateway.identity.ApiKeyAuthFilter;
 import dev.parallax.gateway.identity.QuotaFilter;
 
@@ -44,7 +45,8 @@ public class SecurityConfig {
             HttpSecurity http,
             ApiKeyAuthFilter apiKeyAuthFilter,
             JwtAuthFilter jwtAuthFilter,
-            QuotaFilter quotaFilter)
+            QuotaFilter quotaFilter,
+            EdgeTrustFilter edgeTrustFilter)
             throws Exception {        http
                 // 无状态 + 不存 Cookie ⇒ 没有会话可被 CSRF 利用
                 .csrf(csrf -> csrf.disable())
@@ -88,6 +90,7 @@ public class SecurityConfig {
                             .write("{\"success\":false,\"error\":\"未提供有效的访问令牌\"}");
                 }))
                 .addFilterBefore(apiKeyAuthFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(edgeTrustFilter, ApiKeyAuthFilter.class)
                 .addFilterAfter(jwtAuthFilter, ApiKeyAuthFilter.class)
                 .addFilterAfter(quotaFilter, JwtAuthFilter.class);
         return http.build();

@@ -206,6 +206,20 @@ jobs:
         working-directory: gateway
         run: mvn -B test
 
+  cloud:
+    name: Java 云化档测试（edge-gateway + audit-proxy）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: 运行测试
+        working-directory: cloud
+        run: mvn -B test
+
   gateway-mutation:
     name: Java 网关变异审计
     runs-on: ubuntu-latest

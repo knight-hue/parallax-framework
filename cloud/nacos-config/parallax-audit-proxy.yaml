@@ -1,0 +1,4 @@
+# 发布到 Nacos：dataId=parallax-audit-proxy.yaml, group=DEFAULT_GROUP
+parallax:
+  gateway:
+    read-timeout-ms: 30000
