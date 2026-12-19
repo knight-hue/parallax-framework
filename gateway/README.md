@@ -157,7 +157,8 @@ export PARALLAX_CALLBACK_TOKEN=$PARALLAX_GATEWAY_INTERNAL_TOKEN
 ## 测试
 
 ```bat
-mvn -o test        :: 116 项单元测试；H2 MySQL 兼容模式；不需要 Docker / 中间件
+mvn -o test        :: 137 项单元测试（原有 116 + 云化档 21）；H2 MySQL 兼容模式；不需要 Docker / 中间件
+                   :: 云化档两个服务另在 cloud/ 构建根：mvn -o -B test（32 项）
 mvn -o -Pit verify :: 集成测试；Redis/RabbitMQ 由 Testcontainers 启动
                    :: MySQL IT 另需真实库：设置 PARALLAX_TEST_DB_URL 并加 -Dparallax.test.mysql=true
                    :: 缺失的 redis:7-alpine 会按需拉取；离线可先 docker pull
