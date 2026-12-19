@@ -1,10 +1,28 @@
 # Parallax 项目状态
 
-更新：2026-11-16。验收依据见 [ACCEPTANCE.md](ACCEPTANCE.md)，运行方式见 [OPERATIONS.md](OPERATIONS.md)，v4 实验线见 [exp-20261029-v4/STATE.md](../exp-20261029-v4/STATE.md)。
+更新：2026-12-19。验收依据见 [ACCEPTANCE.md](ACCEPTANCE.md)，运行方式见 [OPERATIONS.md](OPERATIONS.md)，v4 实验线见 [exp-20261029-v4/STATE.md](../exp-20261029-v4/STATE.md)。
 
 最终目标已校准为：**Java 主导的智能代码审查与修复协作平台，以独立证据装配为审查引擎，平台统一使用 MySQL。** 目标与范围见 [PROJECT_GOALS.md](PROJECT_GOALS.md)，实施细节见 [JAVA_BACKEND_PLAN_V2.md](JAVA_BACKEND_PLAN_V2.md)。
 
 Java 默认运行档和 Compose 已切为 MySQL，PostgreSQL 运行档与迁移入口已于 2026-11-16 移除；任务执行仍由 Python 管理。当前交付包含核心审查、人工审批后的隔离修复、协议适配和单机生产配置；本机服务链路已经实测，公网生产部署尚未发生。下面的历史验收不表示新的最终目标已完成。
+
+2026-12-19 Spring Cloud Alibaba 云化档增量（可选叠加层，默认独立档不变）：新增 `cloud/` 独立构建根，含
+`edge-gateway`（Spring Cloud Gateway：统一鉴权调平台一次 authorize、Redis 按调用方限流、Sentinel 网关流控
+规则来自 Nacos、Spring Cloud CircuitBreaker 兜底、Micrometer Tracing）与 `audit-proxy`（审计转发/SSE 逐块 flush/
+OpenFeign 提交登记与回填/Resilience4j 引擎熔断），32 项测试通过；`gateway/` 原地接入 Spring Cloud Alibaba
+2025.0.0.0 + Spring Cloud 2025.0.3（`application-cloud.yml` + `cloud` 包：`ProxyAuthorizeService`、
+`ProxyInternalController`、`EdgeTrustFilter` 信任边界、`EngineInstanceResolver`、OpenFeign 派发桥；`TraceFilter`
+用 ThreadLocal 防止 Brave 覆写 traceId；`ProxyController` SSE 改为逐块 flush），原有 116 项测试不变，新增 21 项共
+137 项通过；Python 引擎新增可选 `NacosRegistrar`（`PARALLAX_NACOS_ADDR` 为空不注册），6 项新测试，全量
+516 passed / 5 skipped，ruff 通过；`gateway/tools/mutation_audit.py --offline` 2/2 killed。
+`cloud/tools/verify_spring_cloud.py` 在本机真实 MySQL 8.4（3307）+ Redis + Nacos 3.0.3（standalone + MySQL 持久化）+
+Sentinel Dashboard 1.8.9 + Zipkin 3.6.1 上完成 31 项真实多进程冒烟全部 PASS（2 平台实例 / audit-proxy / 2 引擎桩 /
+edge；含三处负载均衡交替、配置热更新约 0.7s、Sentinel 流控、Redis 限流、SSE 首块毫秒级、1MB 透传、Feign 提交
+登记回填、Zipkin 三服务 15 span、杀掉实例约 3s 稳定切换、audit-proxy 下线熔断兜底、引擎全下线熔断约 20s 恢复、
+平台下线 fail-closed 503、Nacos 重启后配置仍在且实例自动重连、独立档裸启动仍可用），证据写入
+`eval/java-platform/spring-cloud.json`。限制：单机短时非容量结论；Nacos 非集群；Zipkin 内存存储；Python 引擎
+未接追踪（默认用引擎桩，`--python` 可加起真实引擎验证注册）；Docker 镜像未在本环境构建（compose 仅三组合配置
+校验通过）；未引入 Spring Cloud Bus（与 Nacos 配置推送重复），Seata 仍不进主链路。
 
 ## 新目标待完成范围
 

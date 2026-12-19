@@ -1,0 +1,16 @@
+# 发布到 Nacos：dataId=parallax-edge.yaml, group=DEFAULT_GROUP
+# 边缘网关动态配置：修改后无需重启生效（@RefreshScope）。
+parallax:
+  runtime:
+    label: edge-v1
+  edge:
+    rate-limit:
+      audit-submit:
+        replenish-rate: 1
+        burst-capacity: 5
+      audit-proxy:
+        replenish-rate: 20
+        burst-capacity: 40
+      platform-api:
+        replenish-rate: 50
+        burst-capacity: 100

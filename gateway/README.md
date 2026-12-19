@@ -194,3 +194,21 @@ Redis/RabbitMQ 的 IT 用 `disabledWithoutDocker = true`，本地无 Docker 时�
 > 详见 [../docs/OPERATIONS.md](../docs/OPERATIONS.md)。
 
 MySQL 升级后需增加真实 MySQL 的迁移、锁和隔离测试；H2/历史 PG 结果不能代替。跳过的集成测试不得记为通过。
+
+
+---
+
+## 云化档（profile=cloud）与 Spring Cloud Alibaba 接入
+
+默认独立档（`mysql` / `test` profile）行为完全不变；以 `SPRING_PROFILES_ACTIVE=mysql,cloud` 启动时启用云化档：
+
+- 依赖：Spring Cloud Alibaba 2025.0.0.0（`nacos-discovery`、`nacos-config`）+ Spring Cloud 2025.0.3（`openfeign`、`loadbalancer`）+ `micrometer-tracing-bridge-brave`、`zipkin-reporter-brave`、`feign-micrometer`；不引入 Sentinel / Bus / Config Server / Eureka。
+- 配置：`src/main/resources/application-cloud.yml`（Nacos 注册与配置导入、负载均衡关闭 SCA NacosLoadBalancer 用默认轮询并关闭缓存、Zipkin 端点、`parallax.edge.trust-token`）。基础 `application.yml` 中云组件默认关闭（`PARALLAX_NACOS_ENABLED=false`）。
+- 新包 `dev.parallax.gateway.cloud`：
+  - `ProxyAuthorizeService` + `ProxyInternalController`：一次 `authorize`（API Key/JWT/SecurityConfig 规则/配额/限流/touch 逐条镜像现有过滤器链，含与过滤器链一致性测试）与提交登记 `submissions/{attach,fail}` 内部端点（`X-Internal-Token`）。
+  - `EdgeTrustFilter`：校验 `X-Parallax-Edge-Auth`（`PARALLAX_EDGE_TRUST_TOKEN`），匹配时写入 SecurityContext 并标记 `parallax.edge.preauthorized`，`ApiKeyAuthFilter`/`QuotaFilter`/`RateLimitFilter` 见到标记即跳过不重复查库；不匹配则原过滤器链照常（独立档与 116 项既有测试不变）。
+  - `EngineWorkerClient` / `EngineMetaClient`（OpenFeign，`name=parallax-engine`，`contextId` 区分）；`WorkerHttpBridge` 在云化档经 `WorkerHttpBridge.viaFeign` 走 Feign+LB（独立档/测试仍直连固定 URL，状态映射不变）；`EngineInstanceResolver` 用 `LoadBalancerClient` 解析引擎实例，无实例回退 `upstream-base-url`。
+  - `CloudStatusController`（`GET /api/v1/internal/cloud/status`，内部令牌）：实例 ID、运行标签、Nacos 实例列表、Feign 引擎元数据。
+  - `TraceFilter` 用 ThreadLocal 持有权威 `X-Trace-Id`，避免 Brave 打开观测作用域时覆写 MDC 中 traceId；`ProxyController` SSE 改为逐块 flush。
+- 测试：原有 116 项不动断言全绿；新增云化测试 21 项（授权矩阵、内部端点、信任边界、状态/热更新、实例解析、Feign 派发桥边界），共 137 项。
+- 完整云化架构、多进程启动与冒烟见 [../cloud/README.md](../cloud/README.md)。

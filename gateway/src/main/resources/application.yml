@@ -8,7 +8,16 @@ spring:
   profiles:
     default: mysql
   application:
-    name: parallax-gateway
+    name: parallax-platform
+  cloud:
+    # 云化档（profile=cloud）才启用；默认全部关闭，独立档行为不变。
+    nacos:
+      discovery:
+        enabled: ${PARALLAX_NACOS_ENABLED:false}
+      config:
+        enabled: ${PARALLAX_NACOS_ENABLED:false}
+    discovery:
+      enabled: ${PARALLAX_NACOS_ENABLED:false}
   datasource:
     # 平台能力（身份/配额/账本/运行记录）的存储。
     # 具体连接由 application-mysql.yml / application-test.yml 提供。

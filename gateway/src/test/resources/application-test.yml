@@ -4,6 +4,17 @@
 # 测试 schema 在 src/test/resources/db/h2，由 db/mysql 迁移脚本转换而来；
 # 真实 MySQL 行为由 MysqlPersistenceIT（显式开启）负责。
 spring:
+  http:
+    client:
+      factory: jdk
+  cloud:
+    nacos:
+      discovery:
+        enabled: false
+      config:
+        enabled: false
+    discovery:
+      enabled: false
   datasource:
     # MODE=MySQL 让 H2 接受 MySQL 方言的测试 schema。
     # 库名带 random.uuid：不同测试类会用不同的 Spring 上下文，

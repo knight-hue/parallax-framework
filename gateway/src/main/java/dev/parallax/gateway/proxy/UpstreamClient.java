@@ -9,6 +9,7 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.Map;
 
+import dev.parallax.gateway.cloud.EngineInstanceResolver;
 import dev.parallax.gateway.common.ApiException;
 import dev.parallax.gateway.common.TraceFilter;
 import dev.parallax.gateway.config.ParallaxProperties;
@@ -40,10 +41,12 @@ public class UpstreamClient {
     private static final Logger log = LoggerFactory.getLogger(UpstreamClient.class);
 
     private final ParallaxProperties props;
+    private final EngineInstanceResolver engineResolver;
     private final HttpClient httpClient;
 
-    public UpstreamClient(ParallaxProperties props) {
+    public UpstreamClient(ParallaxProperties props, EngineInstanceResolver engineResolver) {
         this.props = props;
+        this.engineResolver = engineResolver;
         this.httpClient = HttpClient.newBuilder()
                 .version(HttpClient.Version.HTTP_1_1)
                 .connectTimeout(props.getGateway().connectTimeout())
@@ -69,7 +72,7 @@ public class UpstreamClient {
 
     private UpstreamResponse send(String method, String path, String query, Map<String, String> headers, byte[] body)
             throws IOException, InterruptedException {
-        String baseUrl = props.getGateway().getUpstreamBaseUrl();
+        String baseUrl = engineResolver.resolveBaseUrl();
         if (baseUrl == null || baseUrl.isBlank()) {
             throw ApiException.serverError("上游地址未配置（PARALLAX_UPSTREAM_URL）");
         }
@@ -125,7 +128,7 @@ public class UpstreamClient {
     public boolean upstreamReachable() {
         try {
             HttpResponse<Void> response = httpClient.send(
-                    HttpRequest.newBuilder(URI.create(trimTrailingSlash(props.getGateway().getUpstreamBaseUrl()) + "/health"))
+                    HttpRequest.newBuilder(URI.create(trimTrailingSlash(engineResolver.resolveBaseUrl()) + "/health"))
                             .timeout(Duration.ofMillis(props.getGateway().getConnectTimeoutMs()))
                             .GET()
                             .build(),

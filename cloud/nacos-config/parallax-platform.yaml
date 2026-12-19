@@ -1,0 +1,7 @@
+# 发布到 Nacos：dataId=parallax-platform.yaml, group=DEFAULT_GROUP
+# 平台服务（Spring Cloud Alibaba）动态配置：修改后无需重启生效（@RefreshScope）。
+parallax:
+  runtime:
+    label: platform-v1
+  engine:
+    service-name: parallax-engine

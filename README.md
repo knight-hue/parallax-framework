@@ -190,7 +190,11 @@ Agent 会迅速学会"不要第一个说不同意见"，于是我们在框架内
 └───────────────────────────────────────────────┘
 ```
 
-这张图描述当前实现。Java 网关现有认证、配额、运行记录与流控能力；Python 仍负责任务管理与内部事件。当前边界不代表最终平台范围。
+这张图描述默认独立档。2026-12-19 起新增**可选云化档（Spring Cloud Alibaba，profile=cloud）**：
+`web → edge-gateway(8080, Spring Cloud Gateway) → 2 个平台实例(原 gateway，Nacos 注册, 8081/8082) → audit-proxy(8083) → Python 引擎`，
+配合 Nacos 注册/配置中心、Sentinel 网关流控、OpenFeign + Spring Cloud LoadBalancer、Spring Cloud CircuitBreaker(Resilience4j)、
+Micrometer Tracing → Zipkin。默认独立档不启用任何云组件、行为与上述图一致；云化档细节、31 项真实进程冒烟证据与量化测量见
+[cloud/README.md](cloud/README.md) 与 [eval/java-platform/spring-cloud.json](eval/java-platform/spring-cloud.json)。
 
 ### 目标架构：Java 管业务生命周期，Python 管审查机制
 
@@ -331,7 +335,7 @@ backend/                        Python 编排核心（唯一包含机制的部�
 ├─ parallax/
 │   ├─ domain/      领域模型与枚举、异常
 │   ├─ ports/       扩展点协议（EvidenceAdapter / ReaderPlugin / ClaimValidator / Falsifier / Arbitrator）
-│   ├─ core/        七模块机制实现（含独立性画像与血缘）
+│   ├─ core/        核心机制实现（分区/盲读/账本/聚合/覆盖/声誉/独立性/缺口归因/仲裁/闸门）
 │   ├─ graph/       LangGraph 编排
 │   ├─ infra/       模型客户端、仲裁器
 │   ├─ plugins/     内置场景插件
@@ -340,14 +344,23 @@ backend/                        Python 编排核心（唯一包含机制的部�
 │   ├─ engine.py    装配与执行
 │   ├─ reporting.py 报告渲染
 │   └─ cli.py       命令行入口
-└─ tests/           381 项（以 pytest 实际收集数为准）
+└─ tests/           516 passed / 5 skipped（2026-12-19 实跑，以 pytest 实际收集数为准）
 
 frontend/                       Next.js 工作台（提交 / 实时事件流 / 账本 / 覆盖率矩阵 / Java 平台任务）
 gateway/                        Java 平台业务后端（身份、项目、任务、预算、Worker 协调、审批与 webhook）
 ├─ src/main/resources/db/mysql/       Flyway MySQL 迁移（V1–V11）
+├─ src/main/resources/application-cloud.yml  可选云化档（profile=cloud）：Nacos/OpenFeign/LB/Tracing
+├─ src/main/java/.../cloud/           云化档包（一次授权、信任边界、Feign 客户端、状态端点）
 ├─ src/test/resources/db/h2/          单元测试 H2 schema
 ├─ src/test/java/.../support/         测试用的上游 HTTP 服务桩
 └─ README.md                          网关自身的说明与取舍
+
+cloud/                          Spring Cloud Alibaba 云化档（独立 Maven 构建根，可选）
+├─ edge-gateway/                      Spring Cloud Gateway：统一鉴权、Redis 限流、Sentinel 流控、熔断兜底
+├─ audit-proxy/                       审计转发与引擎适配（SSE、OpenFeign 提交登记、Resilience4j）
+├─ nacos-config/                      Nacos 配置与 Sentinel 规则（bootstrap_nacos.py 发布）
+├─ tools/                             verify_spring_cloud.py 冒烟 + stub_engine.py 引擎桩
+└─ README.md                          云化架构、组件分工、运行与面试问答
 
 eval/acceptance/                验收与回归证据（修复流、Java 缺陷样本）
 eval/java-platform/             平台侧验收证据（真实 broker / MySQL / 多实例 / PR 接入 / 容器隔离）
@@ -369,6 +382,15 @@ exp-20261029-v4/                当前一轮对照实验的计划、切片与结
 
 ```powershell
 docker compose --env-file backend/.env -f docker-compose.yml -f docker-compose.production.yml --profile gateway config --quiet
+# 云化档（可选叠加层，新增 edge / audit-proxy / nacos / sentinel-dashboard / zipkin）
+docker compose --env-file backend/.env -f docker-compose.yml -f docker-compose.cloud.yml --profile gateway --profile cloud config --quiet
+```
+
+云化档本地多进程冒烟（真 MySQL/Redis/Nacos/Sentinel/Zipkin，产出 `eval/java-platform/spring-cloud.json`）：
+
+```powershell
+cd backend
+.venv\Scripts\python.exe ..\cloud\tools\verify_spring_cloud.py --out ..\eval\java-platform\spring-cloud.json
 ```
 
 实际启动要求本地已经具备对应镜像，使用运行文档中的 `--no-build --pull never`。Python CLI 可独立使用；目标平台业务以 Java 为必需入口。

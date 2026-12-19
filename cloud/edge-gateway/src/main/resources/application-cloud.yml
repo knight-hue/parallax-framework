@@ -1,0 +1,65 @@
+spring:
+  config:
+    import: optional:nacos:parallax-edge.yaml?group=DEFAULT_GROUP&refreshEnabled=true
+  cloud:
+    loadbalancer:
+      nacos:
+        enabled: false
+      cache:
+        enabled: false
+    nacos:
+      server-addr: ${PARALLAX_NACOS_ADDR:127.0.0.1:8848}
+      username: ${PARALLAX_NACOS_USERNAME:}
+      password: ${PARALLAX_NACOS_PASSWORD:}
+      discovery:
+        enabled: ${PARALLAX_NACOS_ENABLED:true}
+        server-addr: ${PARALLAX_NACOS_ADDR:127.0.0.1:8848}
+        username: ${PARALLAX_NACOS_USERNAME:}
+        password: ${PARALLAX_NACOS_PASSWORD:}
+        service: parallax-edge
+        ip: ${PARALLAX_NACOS_INSTANCE_IP:}
+        group: DEFAULT_GROUP
+        namespace: ${PARALLAX_NACOS_NAMESPACE:}
+      config:
+        enabled: ${PARALLAX_NACOS_ENABLED:true}
+        server-addr: ${PARALLAX_NACOS_ADDR:127.0.0.1:8848}
+        username: ${PARALLAX_NACOS_USERNAME:}
+        password: ${PARALLAX_NACOS_PASSWORD:}
+        file-extension: yaml
+        group: DEFAULT_GROUP
+        namespace: ${PARALLAX_NACOS_NAMESPACE:}
+        refresh-enabled: true
+    discovery:
+      enabled: ${PARALLAX_NACOS_ENABLED:true}
+    sentinel:
+      enabled: ${PARALLAX_SENTINEL_ENABLED:true}
+      eager: true
+      transport:
+        dashboard: ${PARALLAX_SENTINEL_DASHBOARD:127.0.0.1:8718}
+        port: 8719
+      scg:
+        fallback:
+          mode: response
+          response-status: 429
+          response-body: '{"success":false,"error":"请求过于频繁（Sentinel 限流）"}'
+          content-type: application/json
+      datasource:
+        gw-flow:
+          nacos:
+            server-addr: ${PARALLAX_NACOS_ADDR:127.0.0.1:8848}
+            data-id: parallax-edge-gateway-flow.json
+            group-id: SENTINEL_GROUP
+            data-type: json
+            rule-type: gw-flow
+            username: ${PARALLAX_NACOS_USERNAME:}
+            password: ${PARALLAX_NACOS_PASSWORD:}
+
+management:
+  tracing:
+    sampling:
+      probability: 1.0
+    propagation:
+      type: w3c
+  zipkin:
+    tracing:
+      endpoint: ${PARALLAX_ZIPKIN_ENDPOINT:http://127.0.0.1:9411/api/v2/spans}

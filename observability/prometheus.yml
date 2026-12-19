@@ -19,6 +19,21 @@ scrape_configs:
         labels:
           service: parallax-gateway
 
+  # 以下两个目标只在云化档（docker-compose.cloud.yml + --profile cloud）存在
+  - job_name: parallax-edge
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["edge:8080"]
+        labels:
+          service: parallax-edge
+
+  - job_name: parallax-audit-proxy
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["audit-proxy:8083"]
+        labels:
+          service: parallax-audit-proxy
+
   - job_name: parallax-api
     metrics_path: /metrics
     static_configs:

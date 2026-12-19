@@ -1,0 +1,137 @@
+server:
+  port: ${PARALLAX_EDGE_PORT:8080}
+
+spring:
+  application:
+    name: parallax-edge
+  profiles:
+    default: cloud
+  cloud:
+    circuitbreaker:
+      resilience4j:
+        disable-time-limiter: true
+    gateway:
+      server:
+        webflux:
+          httpclient:
+            connect-timeout: 5000
+          routes:
+            - id: audit-events
+              uri: lb://parallax-audit-proxy
+              predicates:
+                - Path=/api/v1/audits/*/events
+              metadata:
+                response-timeout: -1
+                connect-timeout: 5000
+            - id: audit-submit
+              uri: lb://parallax-audit-proxy
+              predicates:
+                - Path=/api/v1/audits
+                - Method=POST
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: "#{@callerKeyResolver}"
+                    redis-rate-limiter.replenishRate: "${parallax.edge.rate-limit.audit-submit.replenish-rate:1}"
+                    redis-rate-limiter.burstCapacity: "${parallax.edge.rate-limit.audit-submit.burst-capacity:5}"
+                - name: CircuitBreaker
+                  args:
+                    name: auditProxy
+                    fallbackUri: forward:/fallback
+              metadata:
+                response-timeout: 1800000
+                connect-timeout: 5000
+            - id: audit-proxy
+              uri: lb://parallax-audit-proxy
+              predicates:
+                - Path=/api/v1/audits/**,/api/v1/meta,/health,/ready
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: "#{@callerKeyResolver}"
+                    redis-rate-limiter.replenishRate: "${parallax.edge.rate-limit.audit-proxy.replenish-rate:20}"
+                    redis-rate-limiter.burstCapacity: "${parallax.edge.rate-limit.audit-proxy.burst-capacity:40}"
+                - name: CircuitBreaker
+                  args:
+                    name: auditProxy
+                    fallbackUri: forward:/fallback
+              metadata:
+                response-timeout: 1800000
+                connect-timeout: 5000
+            - id: platform-api
+              uri: lb://parallax-platform
+              predicates:
+                - Path=/api/v1/platform/**,/api/v1/auth/**,/api/v1/credentials/**,/api/v1/usage/**,/api/v1/runs/**,/api/v1/internal/**,/swagger-ui.html,/swagger-ui/**,/v3/api-docs/**
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: "#{@callerKeyResolver}"
+                    redis-rate-limiter.replenishRate: "${parallax.edge.rate-limit.platform-api.replenish-rate:50}"
+                    redis-rate-limiter.burstCapacity: "${parallax.edge.rate-limit.platform-api.burst-capacity:100}"
+                - name: CircuitBreaker
+                  args:
+                    name: platform
+                    fallbackUri: forward:/fallback
+              metadata:
+                response-timeout: 30000
+                connect-timeout: 5000
+  data:
+    redis:
+      host: ${PARALLAX_REDIS_HOST:127.0.0.1}
+      port: ${PARALLAX_REDIS_PORT:6379}
+
+parallax:
+  edge:
+    platform-service: ${PARALLAX_PLATFORM_SERVICE:parallax-platform}
+    trust-token: ${PARALLAX_EDGE_TRUST_TOKEN:}
+    authorize-timeout-ms: 2000
+    rate-limit:
+      audit-submit:
+        replenish-rate: 1
+        burst-capacity: 5
+      audit-proxy:
+        replenish-rate: 20
+        burst-capacity: 40
+      platform-api:
+        replenish-rate: 50
+        burst-capacity: 100
+  gateway:
+    internal-token: ${PARALLAX_GATEWAY_INTERNAL_TOKEN:}
+  runtime:
+    label: edge-default
+
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 20
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 60
+        wait-duration-in-open-state: 5s
+        permitted-number-of-calls-in-half-open-state: 2
+    instances:
+      platform:
+        base-config: default
+      auditProxy:
+        base-config: default
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  prometheus:
+    metrics:
+      export:
+        enabled: true
+
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%X{traceId:-none}] %logger{32} - %msg%n"
+  level:
+    dev.parallax.edge: ${PARALLAX_EDGE_LOG_LEVEL:INFO}

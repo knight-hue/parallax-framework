@@ -67,7 +67,15 @@ public class RabbitDispatchConfiguration {
     }
     @Bean PlatformDispatchLoop platformDispatchLoop(PlatformOutboxDispatcher dispatcher,PlatformWorkerCoordinator coordinator,MeterRegistry metrics) { return new PlatformDispatchLoop(dispatcher,coordinator,metrics); }
     @Bean WorkerHttpBridge platformWorkerBridge(@Value("${parallax.dispatch.worker-url:http://127.0.0.1:8000}") String url,
-            @Value("${parallax.gateway.internal-token:}") String token) { return new WorkerHttpBridge(url,token); }
+            @Value("${parallax.gateway.internal-token:}") String token,
+            @Value("${parallax.dispatch.use-discovery:false}") boolean useDiscovery,
+            org.springframework.beans.factory.ObjectProvider<dev.parallax.gateway.cloud.EngineWorkerClient> workerClient) {
+        if (useDiscovery) {
+            var client = workerClient.getIfAvailable();
+            if (client != null) return WorkerHttpBridge.viaFeign(client);
+        }
+        return new WorkerHttpBridge(url, token);
+    }
     @Bean SimpleMessageListenerContainer platformWorkerListener(CachingConnectionFactory factory,WorkerHttpBridge bridge,MeterRegistry metrics) {
         var listener=new SimpleMessageListenerContainer(factory);
         listener.setQueueNames(TASK_QUEUE,CANCEL_QUEUE);listener.setAcknowledgeMode(AcknowledgeMode.MANUAL);

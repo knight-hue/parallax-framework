@@ -1,0 +1,25 @@
+spring:
+  http:
+    client:
+      factory: jdk
+  cloud:
+    nacos:
+      discovery:
+        enabled: false
+      config:
+        enabled: false
+    discovery:
+      enabled: true
+
+parallax:
+  edge:
+    trust-token: test-trust-token
+  gateway:
+    internal-token: test-internal-token
+    upstream-base-url: http://127.0.0.1:1
+    connect-timeout-ms: 2000
+    read-timeout-ms: 5000
+  engine:
+    feign-url: ""
+  platform:
+    feign-url: ""

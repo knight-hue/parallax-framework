@@ -5,6 +5,23 @@
 
 ## [Unreleased]
 
+### 2026-12-19 Spring Cloud Alibaba 云化档（可选叠加层）
+
+- 新增 `cloud/` 独立 Maven 构建根：`edge-gateway`（Spring Cloud Gateway：一次 authorize 统一鉴权 +
+  内部信任头下传、按调用方 Redis 限流、Sentinel 网关流控（Nacos 规则源）、CircuitBreaker 兜底、Tracing）
+  与 `audit-proxy`（审计转发/SSE 逐块 flush/OpenFeign 提交登记回填/Resilience4j 引擎熔断）；32 项测试通过。
+- `gateway/` 原地接入 Spring Cloud Alibaba 2025.0.0.0 + Spring Cloud 2025.0.3（默认云组件关闭）：
+  `application-cloud.yml` 与 `cloud` 包（`ProxyAuthorizeService`/`ProxyInternalController`/`EdgeTrustFilter`/
+  `EngineInstanceResolver`/`EngineMetaClient`/`EngineWorkerClient`，`WorkerHttpBridge` 云化档走 Feign）；
+  `TraceFilter` ThreadLocal 防 Brave 覆写 traceId；`ProxyController` SSE 逐块 flush。
+  原 116 项测试不变，新增 21 项共 137 项通过；mutation audit 2/2 killed。
+- Python 引擎新增可选 `NacosRegistrar`（`PARALLAX_NACOS_ADDR`，默认空不注册）与 `port`/nacos 配置；
+  全量 516 passed / 5 skipped，ruff 通过。
+- 新增 `docker-compose.cloud.yml`、`cloud/Dockerfile`、`cloud/nacos-config/`（配置 + Sentinel 规则 +
+  `bootstrap_nacos.py`）、`cloud/tools/verify_spring_cloud.py`（真实多进程冒烟 31 项 PASS + 量化测量）与
+  `eval/java-platform/spring-cloud.json`；Prometheus 增加 edge / audit-proxy 抓取目标；CI 新增 `cloud` job。
+- 未引入 Spring Cloud Bus（与 Nacos 配置推送重复）；Seata 不进主链路；Docker 镜像未在本环境构建验证。
+
 ### 2026-10-25 产品接线与可选监控栈
 
 - 仲裁器可配置：`PARALLAX_ARBITRATOR=null|blind|llm|llm-blind`，CLI 同步 `--arbitrator`；

@@ -174,8 +174,13 @@ public class ProxyController {
 
         return builder.body(out -> {
             try (InputStream in = response.body()) {
-                in.transferTo(out);
-                out.flush();
+                byte[] buffer = new byte[8192];
+                int read;
+                while ((read = in.read(buffer)) != -1) {
+                    out.write(buffer, 0, read);
+                    // 每个分块立即 flush，SSE 才能实时到达客户端（transferTo 不会逐块 flush）
+                    out.flush();
+                }
             }
         });
     }

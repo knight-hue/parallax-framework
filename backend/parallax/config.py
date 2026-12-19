@@ -276,6 +276,20 @@ class Settings(BaseSettings):
     artifact_s3_access_key: str = ""
     artifact_s3_secret_key: str = Field(default="", repr=False)
 
+    # ---- Nacos 注册（云化档可选；地址留空 = 完全不注册）----
+    nacos_addr: str = ""
+    """Nacos 服务端地址（如 http://127.0.0.1:8848）。留空则不注册，行为与今天完全一致。"""
+    nacos_service_name: str = "parallax-engine"
+    nacos_group: str = "DEFAULT_GROUP"
+    nacos_namespace: str = ""
+    nacos_username: str = ""
+    nacos_password: str = ""
+    nacos_heartbeat_seconds: float = Field(default=5.0, gt=0)
+    nacos_instance_ip: str = ""
+    """注册到 Nacos 的实例 IP；留空时按主机名解析，失败退回 127.0.0.1。"""
+    port: int = 8000
+    """服务监听端口（PARALLAX_PORT）；供 Nacos 实例注册使用。"""
+
     # ---- 输入边界 ----
     audit_root: str = ""
     """允许提交审查的仓库根目录。
