@@ -117,7 +117,7 @@ public class ProxyAuthorizeService {
         }
 
         // ③ SecurityConfig 等价规则
-        if (props.getGateway().isRequireAuth() && !isPermitPath(path)) {
+        if (props.getGateway().isRequireAuth() && !isPermitPath(method, path)) {
             if (isRepairsPath(path)) {
                 if (principal == null || !AuthPrincipal.ROLE_ADMIN.equals(principal.role())) {
                     return deny(403, "需要管理员权限");
@@ -191,13 +191,14 @@ public class ProxyAuthorizeService {
         return new AuthorizeResult(false, status, error, null, null, null, null, null);
     }
 
-    private static boolean isPermitPath(String path) {
-        return matchesPrefix(path, "/actuator/health")
+    private static boolean isPermitPath(String method, String path) {
+        boolean healthProbe = "GET".equals(method) && (path.equals("/health") || path.equals("/ready"));
+        return healthProbe
+                || matchesPrefix(path, "/actuator/health")
                 || path.equals("/actuator/info")
                 || matchesPrefix(path, "/api/v1/auth")
                 || matchesPrefix(path, "/api/v1/platform/webhooks")
-                || matchesPrefix(path, "/api/v1/platform/shares")
-                || matchesPrefix(path, "/api/v1/internal");
+                || matchesPrefix(path, "/api/v1/platform/shares");
     }
 
     private static boolean matchesPrefix(String path, String base) {

@@ -41,6 +41,7 @@ services:
       PARALLAX_JWT_SECRET: ${PARALLAX_JWT_SECRET:?Set a random JWT secret of at least 32 characters}
       PARALLAX_GATEWAY_ADMIN_SECRET: ${PARALLAX_GATEWAY_ADMIN_SECRET:?Set an admin secret}
       PARALLAX_GATEWAY_INTERNAL_TOKEN: ${PARALLAX_GATEWAY_INTERNAL_TOKEN:?Set a random internal token}
+      PARALLAX_EDGE_TRUST_TOKEN: ${PARALLAX_EDGE_TRUST_TOKEN:?Set a random edge trust token}
       PARALLAX_DB_PASSWORD: ${PARALLAX_DB_PASSWORD:?Set a database password}
     depends_on:
       api:

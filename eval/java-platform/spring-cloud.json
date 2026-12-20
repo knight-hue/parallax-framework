@@ -1,8 +1,8 @@
 {
   "module": "spring-cloud",
-  "date": "2026-12-19",
-  "generated_at": "2026-12-19T08:20:24+00:00",
-  "duration_seconds": 263.3,
+  "date": "2026-12-20",
+  "generated_at": "2026-12-20T08:06:46+00:00",
+  "duration_seconds": 374.2,
   "versions": {
     "boot": "3.5.16",
     "spring_cloud": "2025.0.3",
@@ -37,11 +37,11 @@
     },
     "edge_auth_admin_jwt_passes": {
       "status": "PASS",
-      "detail": "status=200 body=b'[{\"id\":\"b9bb49e9-6727-4c21-8281-8c334d48807c\",\"name\":\"smoke-ci\",\"role\":\"ADMIN\",\"keyPrefix\":\"plx_cxI898IK\\xe2\\x80\\xa6\",\"quota\":{\"policy\":\"default\",\"dailyRunLimit\":20,\"dai'"
+      "detail": "status=200 body=b'[{\"id\":\"73eb4ad3-0c99-4a75-812a-46b05ca0c9f1\",\"name\":\"smoke-ci\",\"role\":\"ADMIN\",\"keyPrefix\":\"plx_oJ06WsAt\\xe2\\x80\\xa6\",\"quota\":{\"policy\":\"default\",\"dailyRunLimit\":20,\"dai'"
     },
     "edge_auth_admin_creates_api_key": {
       "status": "PASS",
-      "detail": "status=200 credentialId=73eb4ad3-0c99-4a75-812a-46b05ca0c9f1 body=b'{\"id\":\"73eb4ad3-0c99-4a75-812a-46b05ca0c9f1\",\"name\":\"smoke-ci\",\"role\":\"ADMIN\",\"keyPrefix\":\"plx_oJ06WsAt\\xe2\\x80\\xa6\",\"apiKey\":\"plx_oJ06WsAt9MCKIiki1jdbf8htBffgSIWBUDzhCa'"
+      "detail": "status=200 credentialId=87af3afa-c7ba-492e-8860-e0bdb30ed964 body=b'{\"id\":\"87af3afa-c7ba-492e-8860-e0bdb30ed964\",\"name\":\"smoke-ci\",\"role\":\"ADMIN\",\"keyPrefix\":\"plx_dv5naaYo\\xe2\\x80\\xa6\",\"apiKey\":\"plx_dv5naaYoIgPGlD7W9wQWmgmKIsA_p_DAwv1HJo'"
     },
     "edge_auth_invalid_api_key_401": {
       "status": "PASS",
@@ -49,7 +49,7 @@
     },
     "edge_auth_api_key_trust_headers": {
       "status": "PASS",
-      "detail": "status=200 operator=smoke-ci traceId=819049ec0f414936 traceparent=00-6b263d9baf50ad30b4dd8b9ff4b346e0-57a82badccb0fce1-01"
+      "detail": "status=200 operator=smoke-ci traceId=1ee9b35c8a9d400d traceparent=00-6b278bc8fa80972ff2f54df83a72a01d-e57d407d6ef0f3d4-01"
     },
     "trust_boundary_spoof_rejected": {
       "status": "PASS",
@@ -65,15 +65,15 @@
     },
     "loadbalance_feign_platform_to_engine": {
       "status": "PASS",
-      "detail": "instances=['B', 'A', 'A', 'B', 'B', 'A', 'A', 'B', 'B', 'A', 'A', 'B', 'B', 'A', 'A', 'B', 'B', 'A', 'A', 'B']"
+      "detail": "instances=['B', 'A', 'B', 'A', 'B', 'A', 'B', 'A', 'B', 'A', 'B', 'A', 'B', 'A', 'B', 'A', 'B', 'A', 'B', 'A']"
     },
     "nacos_config_hot_refresh": {
       "status": "PASS",
-      "detail": "platform_label=platform-v2 edge_label=edge-v2 elapsed_ms=671.2"
+      "detail": "platform_label=platform-v2 edge_label=edge-v2 elapsed_ms=1741.6"
     },
     "sentinel_gateway_flow_control": {
       "status": "PASS",
-      "detail": "{\"load_wait_seconds\": 0.37, \"burst_allowed\": 4, \"burst_blocked\": 6, \"recovered_after_rule_clear\": true}"
+      "detail": "{\"load_wait_seconds\": 0.44, \"burst_allowed\": 3, \"burst_blocked\": 7, \"recovered_after_rule_clear\": true}"
     },
     "gateway_redis_rate_limit": {
       "status": "PASS",
@@ -81,27 +81,27 @@
     },
     "sse_streaming_not_buffered": {
       "status": "PASS",
-      "detail": "first_chunk_s=0.00024290000146720558 second_chunk_s=0.9968466999998782 last-event-id=12 traceparent=00-6b263da40bb1a6a7f7dcddd6637d0e57-a0506c7f58e8da03-01"
+      "detail": "first_chunk_s=0.00034410000080242753 second_chunk_s=0.9944321000075433 last-event-id=12 traceparent=00-6b278bd4e8d0fa91a65a49a562a3b2c9-9340d244501e7b56-01"
     },
     "large_body_1mb_passthrough": {
       "status": "PASS",
-      "detail": "status=202 sent=1048614 echoed_len=1048614 run_id=stub-b-157fd70c-4"
+      "detail": "status=202 sent=1048614 echoed_len=1048614 run_id=stub-a-80f313b6-4"
     },
     "submission_register_and_attach": {
       "status": "PASS",
-      "detail": "runId=stub-b-157fd70c-4 credentialId=73eb4ad3-0c99-4a75-812a-46b05ca0c9f1 status=queued traceId=92c6d97b91514656"
+      "detail": "runId=stub-a-80f313b6-4 credentialId=87af3afa-c7ba-492e-8860-e0bdb30ed964 status=queued traceId=32c927ae255347b3"
     },
     "zipkin_tracing_three_services": {
       "status": "PASS",
-      "detail": "{\"services\": [\"parallax-audit-proxy\", \"parallax-edge\", \"parallax-platform\"], \"sample_trace\": {\"traceId\": \"6b263da5cbbf807155fcb95559f70f6b\", \"services\": [\"parallax-audit-proxy\", \"parallax-edge\", \"parallax-platform\"], \"span_count\": 15, \"duration_us\": 325499}}"
+      "detail": "{\"services\": [\"parallax-audit-proxy\", \"parallax-edge\", \"parallax-platform\"], \"sample_trace\": {\"traceId\": \"6b278bd5c9d2fda034a7b2feb5cf5eb4\", \"services\": [\"parallax-audit-proxy\", \"parallax-edge\", \"parallax-platform\"], \"span_count\": 15, \"duration_us\": 461400}}"
     },
     "failover_kill_one_platform": {
       "status": "PASS",
-      "detail": "first_success_s=0.52 stable_s=3.0 failed_probes=2"
+      "detail": "first_success_s=0.64 stable_s=3.21 failed_probes=2"
     },
     "circuit_breaker_audit_proxy_down": {
       "status": "PASS",
-      "detail": "{\"requests_until_fallback\": 2, \"first_fallback_seconds\": 0.3, \"fallback_json\": \"平台服务暂时不可用（熔断保护中），请稍后重试\", \"recovery_seconds\": 0.31}"
+      "detail": "{\"requests_until_fallback\": 2, \"first_fallback_seconds\": 0.35, \"fallback_json\": \"平台服务暂时不可用（熔断保护中），请稍后重试\", \"recovery_seconds\": 0.29}"
     },
     "circuit_breaker_recovery": {
       "status": "PASS",
@@ -109,7 +109,7 @@
     },
     "audit_proxy_engine_circuit_breaker": {
       "status": "PASS",
-      "detail": "{\"requests_until_engine_fallback\": 5, \"recovery_seconds\": 19.75}"
+      "detail": "{\"requests_until_engine_fallback\": 5, \"recovery_seconds\": 19.82}"
     },
     "audit_proxy_engine_recovery": {
       "status": "PASS",
@@ -142,13 +142,13 @@
   },
   "measurements": {
     "config_propagation_ms": {
-      "value": 671.2,
+      "value": 1741.6,
       "note": "Nacos 发布 → 2 个平台实例与 edge 均生效的耗时（单机 localhost）"
     },
     "sentinel_flow": {
-      "load_wait_seconds": 0.37,
-      "burst_allowed": 4,
-      "burst_blocked": 6,
+      "load_wait_seconds": 0.44,
+      "burst_allowed": 3,
+      "burst_blocked": 7,
       "recovered_after_rule_clear": true
     },
     "redis_rate_limiter": {
@@ -157,39 +157,39 @@
       "blocked": 2
     },
     "tracing": {
-      "traceId": "6b263da5cbbf807155fcb95559f70f6b",
+      "traceId": "6b278bd5c9d2fda034a7b2feb5cf5eb4",
       "services": [
         "parallax-audit-proxy",
         "parallax-edge",
         "parallax-platform"
       ],
       "span_count": 15,
-      "duration_us": 325499
+      "duration_us": 461400
     },
     "gateway_overhead": {
-      "direct_platform_p50_ms": 28.9,
-      "direct_platform_p95_ms": 31.6,
-      "via_edge_p50_ms": 29.65,
-      "via_edge_p95_ms": 38.97,
+      "direct_platform_p50_ms": 30.86,
+      "direct_platform_p95_ms": 34.63,
+      "via_edge_p50_ms": 42.59,
+      "via_edge_p95_ms": 52.9,
       "samples_each": 60,
       "note": "单机 localhost 顺序请求；经 edge 路径含一次平台 authorize 调用 + 负载均衡 + 转发",
-      "p50_delta_ms": 0.75
+      "p50_delta_ms": 11.73
     },
     "failover": {
-      "first_success_seconds": 0.52,
-      "stable_seconds": 3.0,
+      "first_success_seconds": 0.64,
+      "stable_seconds": 3.21,
       "failed_probes": 2,
       "note": "杀掉 8081 后经 edge 轮询，直到连续 10 次只命中 8082；单机短时"
     },
     "circuit_breaker": {
       "requests_until_fallback": 2,
-      "first_fallback_seconds": 0.3,
+      "first_fallback_seconds": 0.35,
       "fallback_json": "平台服务暂时不可用（熔断保护中），请稍后重试",
-      "recovery_seconds": 0.31
+      "recovery_seconds": 0.29
     },
     "engine_circuit_breaker": {
       "requests_until_engine_fallback": 5,
-      "recovery_seconds": 19.75
+      "recovery_seconds": 19.82
     }
   },
   "verified_behaviors": [
@@ -208,7 +208,7 @@
     "Nacos 为 standalone 单机 + MySQL 持久化（nacos_config 库），未搭建 Nacos 集群。",
     "Sentinel 规则以 Nacos datasource 为准；Dashboard 只用于观测与临时调规则（推送为内存态）。",
     "Zipkin 使用内存存储，未接生产采集/告警/持久化；Python 引擎（桩或真实）未接入追踪，span 仅覆盖三个 Java 服务。",
-    "平台实例使用真实 MySQL 8.4（本机 3307 的 parallax 库）；引擎默认使用桩（stub_engine.py），仅 --python 时额外启动真实引擎验证注册。",
+    "平台实例使用真实 MySQL 8.4（默认 127.0.0.1:3307 的 parallax 库，可由 --mysql-url 覆盖）；引擎默认使用桩（stub_engine.py），仅 --python 时额外启动真实引擎验证注册。",
     "冒烟把平台业务限流桶昂贵容量临时调大（PARALLAX_RATELIMIT_EXPENSIVE_CAPACITY=100），避免测试本身的批量 POST 触发业务限流；默认值仍为 10。",
     "Seata 未进入主事务链路（引用 labs/seata 既有 2.6.0 AT/TCC 验收）；Spring Cloud Bus 评估后未引入（与 Nacos 配置推送重复）。",
     "独立档保留平台内置代理、云化档由 audit-proxy 承担转发：代理逻辑两份实现为有意取舍，契约由测试矩阵约束。",

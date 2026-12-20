@@ -5,6 +5,22 @@
 
 ## [Unreleased]
 
+### 2026-12-20 P0/P1 整改（可移植性 / 默认安全 / 文档一致）
+
+- `cloud/tools/verify_spring_cloud.py` 去掉 `E:/tools` 等本机绝对路径，改为 CLI 参数/环境变量/`.toolchain`/PATH 探测，
+  兼容 Windows/Unix 的 java/maven/进程终止/Nacos 启动；`cloud/README.md` 与 `docs/OPERATIONS.md` 同步。
+- 安全默认值：`docker-compose.cloud.yml` 与 `docker-compose.production.yml` 强制显式令牌/Nacos 认证变量，移除弱默认值；
+  `PARALLAX_EDGE_TRUST_TOKEN_PREVIOUS` / `PARALLAX_GATEWAY_INTERNAL_TOKEN_PREVIOUS` 支持双令牌平滑轮换；
+  `/api/v1/internal/**` 不再经公开 edge 路由暴露，并从 authorize 免认证路径移除；`/health`、`/ready` 仅 GET 放行
+  （修复 require-auth 下健康探针经 edge 被 401）；edge 响应头暴露 `X-Parallax-Platform-Instance` 便于冒烟验证轮询。
+- 代理一致性：新增共享合同 `contracts/proxy-contract.json` 与双端契约测试；统一 runtime 异常为 503；SSE 污染头断言补齐；
+  edge Redis 限流加 `ResilientRedisRateLimiter`（Redis 故障/超时退回进程内令牌桶并记录降级次数）。
+- CI/审计：新增 `cloud/tools/mutation_audit.py`（2 个云化变异）与 `cloud-mutation` job；新增 `cloud-docker` job
+  构建 edge/audit-proxy 镜像并校验 cloud compose；本机 Docker Desktop 未启动，未本地构建镜像（不冒充通过）。
+- 文档/测试：README 增最小可演示路径与仓库导航，`.env.example` 默认模型改 `deepseek-chat` 并说明 `allow_remote`；
+  `cloud/tools/mutation_audit.py --offline` 2/2 killed；2026-12-20 用新脚本复跑云化冒烟 31/31 PASS（配置传播约 1.74s、网关开销 p50 +11.73ms、故障切换稳定约 3.21s）；
+  移除残留参赛/构建清单 §4 导出说明；gateway 141、cloud 36（edge 19 + audit-proxy 17）测试通过。
+
 ### 2026-12-20 评测补短板（离线补证 + 小规模真实模型对照）
 
 - 新增配对二分类统计与 `backend/tools/verify_arbitration_stats.py`：对旧仲裁证据重算得 0.79→0.92 **不显著**
@@ -23,7 +39,7 @@
 - 真实模型补充（deepseek-chat，Wave A+B 共 90 次调用 / 估算 ¥6.94，上限 ¥30，台账 `exp-20261220-eval/LEDGER.md`）：
   Wave A S4 同证据同预算 3 重复（单 Agent 0.639±0.096 vs 分散 0.778±0.048，p=0.2266 不显著）；
   Wave B 新语料三条件仲裁（可见/剥离/等长中性填充 0.792/0.792/0.708，均不显著）。
-- Python 全量测试 537 passed / 5 skipped；同步相关文档与证据索引。Wave C 受控预算扫描未执行（可选项）。
+- Python 全量测试 537 passed / 5 skipped（2026-12-20 移除 2 项不再维护的测试）；同步相关文档与构建说明。Wave C 受控预算扫描未执行（可选项）。
 
 ### 2026-12-19 Spring Cloud Alibaba 云化档（可选叠加层）
 
@@ -271,7 +287,6 @@
 - GitHub Actions CI **六项门禁**：Python 测试（3.11/3.12/3.13）、Python 静态检查、
   **语料完整性**、Java 网关测试、前端检查、三镜像构建 + 容器冒烟
 - **154 项测试**（Python 144 + Java 10），不需要网络与凭据
-- 参赛材料：作品介绍（docx + pdf）、演示视频脚本
 
 ### 修复
 

@@ -52,6 +52,13 @@ public class ProxyController {
 
     /** 提交审查的响应体上限。正常只有几十字节；超过它说明上游返回了意料之外的东西。 */
     private static final int MAX_CAPTURE_BYTES = 64 * 1024;
+    public static final String ERROR_NOT_FOUND = "接口不存在";
+    public static final String ERROR_UPSTREAM_CONNECTION = "编排服务连接失败，请稍后重试";
+    public static final String ERROR_UPSTREAM_UNAVAILABLE = "编排服务暂时不可用（熔断保护中），请稍后重试";
+
+    public static String whitelistPattern() {
+        return ALLOWED.pattern();
+    }
 
     private final UpstreamClient upstream;
     private final RunService runService;
@@ -93,7 +100,7 @@ public class ProxyController {
             HttpServletRequest request, boolean nonIdempotent, byte[] body) {
         String path = request.getRequestURI();
         if (!ALLOWED.matcher(path).matches()) {
-            return json(HttpStatus.NOT_FOUND, "{\"success\":false,\"error\":\"接口不存在\"}");
+            return json(HttpStatus.NOT_FOUND, "{\"success\":false,\"error\":\"" + ERROR_NOT_FOUND + "\"}");
         }
 
         Map<String, String> headers = new HashMap<>();
@@ -123,14 +130,18 @@ public class ProxyController {
             // 熔断打开：明确告诉调用方"不是你的问题，稍后重试"，而不是伪装成上游 500
             runService.markFailed(submissionId, "熔断保护中，未转发");
             return json(HttpStatus.SERVICE_UNAVAILABLE,
-                    "{\"success\":false,\"error\":\"编排服务暂时不可用（熔断保护中），请稍后重试\"}");
+                    "{\"success\":false,\"error\":\"" + ERROR_UPSTREAM_UNAVAILABLE + "\"}");
         } catch (IOException ex) {
             runService.markFailed(submissionId, "上游连接失败：" + ex.getMessage());
-            return json(HttpStatus.BAD_GATEWAY, "{\"success\":false,\"error\":\"编排服务连接失败，请稍后重试\"}");
+            return json(HttpStatus.BAD_GATEWAY, "{\"success\":false,\"error\":\"" + ERROR_UPSTREAM_CONNECTION + "\"}");
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
             runService.markFailed(submissionId, "请求被中断");
             return json(HttpStatus.SERVICE_UNAVAILABLE, "{\"success\":false,\"error\":\"请求被中断\"}");
+        } catch (RuntimeException ex) {
+            runService.markFailed(submissionId, "上游调用异常");
+            return json(HttpStatus.SERVICE_UNAVAILABLE,
+                    "{\"success\":false,\"error\":\"" + ERROR_UPSTREAM_UNAVAILABLE + "\"}");
         }
     }
 

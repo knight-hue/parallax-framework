@@ -17,6 +17,7 @@ import org.springframework.test.context.ActiveProfiles;
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {
                 "parallax.edge.trust-token=trusted-secret",
+                "parallax.edge.trust-token-previous=previous-secret",
                 "parallax.gateway.require-auth=true",
                 "parallax.jwt.secret=0123456789abcdef0123456789abcdef"
         })
@@ -62,6 +63,19 @@ class EdgeTrustFilterTest {
                 "/api/v1/credentials", HttpMethod.GET, new HttpEntity<>(headers), String.class);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+    }
+
+    @Test
+    void previousTrustTokenIsAcceptedDuringRotationWindow() {
+        HttpHeaders headers = new HttpHeaders();
+        headers.set("X-Parallax-Edge-Auth", "previous-secret");
+        headers.set("X-Parallax-Operator", "alice");
+        headers.set("X-Parallax-Role", "ADMIN");
+
+        ResponseEntity<String> response = rest.exchange(
+                "/api/v1/credentials", HttpMethod.GET, new HttpEntity<>(headers), String.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
     }
 
     @Test

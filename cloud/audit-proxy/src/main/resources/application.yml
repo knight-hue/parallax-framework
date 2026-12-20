@@ -14,8 +14,10 @@ spring:
 parallax:
   edge:
     trust-token: ${PARALLAX_EDGE_TRUST_TOKEN:}
+    trust-token-previous: ${PARALLAX_EDGE_TRUST_TOKEN_PREVIOUS:}
   gateway:
     internal-token: ${PARALLAX_GATEWAY_INTERNAL_TOKEN:}
+    internal-token-previous: ${PARALLAX_GATEWAY_INTERNAL_TOKEN_PREVIOUS:}
     upstream-base-url: ${PARALLAX_UPSTREAM_URL:http://127.0.0.1:8000}
     connect-timeout-ms: ${PARALLAX_CONNECT_TIMEOUT_MS:5000}
     read-timeout-ms: ${PARALLAX_READ_TIMEOUT_MS:30000}

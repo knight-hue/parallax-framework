@@ -43,6 +43,9 @@ public class AuditProxyService {
                     + "|^/api/v1/audits/[A-Za-z0-9_-]{1,64}/repairs(/[a-f0-9]{32}(/approve)?)?$");
 
     private static final int MAX_CAPTURE_BYTES = 64 * 1024;
+    public static final String ERROR_NOT_FOUND = "接口不存在";
+    public static final String ERROR_UPSTREAM_CONNECTION = "编排服务连接失败，请稍后重试";
+    public static final String ERROR_UPSTREAM_UNAVAILABLE = "编排服务暂时不可用（熔断保护中），请稍后重试";
 
     private final EngineForwarder forwarder;
     private final PlatformProxyClient platform;
@@ -63,7 +66,7 @@ public class AuditProxyService {
             HttpServletRequest request, boolean nonIdempotent, byte[] body) {
         String path = request.getRequestURI();
         if (!ALLOWED.matcher(path).matches()) {
-            return json(HttpStatus.NOT_FOUND, "{\"success\":false,\"error\":\"接口不存在\"}");
+            return json(HttpStatus.NOT_FOUND, "{\"success\":false,\"error\":\"" + ERROR_NOT_FOUND + "\"}");
         }
 
         Map<String, String> headers = new HashMap<>();
@@ -113,11 +116,11 @@ public class AuditProxyService {
         } catch (CallNotPermittedException ex) {
             markFailed(submissionId, "熔断保护中，未转发");
             return json(HttpStatus.SERVICE_UNAVAILABLE,
-                    "{\"success\":false,\"error\":\"编排服务暂时不可用（熔断保护中），请稍后重试\"}");
+                    "{\"success\":false,\"error\":\"" + ERROR_UPSTREAM_UNAVAILABLE + "\"}");
         } catch (IOException ex) {
             markFailed(submissionId, "上游连接失败：" + ex.getMessage());
             return json(HttpStatus.BAD_GATEWAY,
-                    "{\"success\":false,\"error\":\"编排服务连接失败，请稍后重试\"}");
+                    "{\"success\":false,\"error\":\"" + ERROR_UPSTREAM_CONNECTION + "\"}");
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
             markFailed(submissionId, "请求被中断");
@@ -127,7 +130,7 @@ public class AuditProxyService {
             log.warn("转发异常：{}: {}", ex.getClass().getSimpleName(), ex.getMessage());
             markFailed(submissionId, "上游调用异常");
             return json(HttpStatus.SERVICE_UNAVAILABLE,
-                    "{\"success\":false,\"error\":\"编排服务暂时不可用（熔断保护中），请稍后重试\"}");
+                    "{\"success\":false,\"error\":\"" + ERROR_UPSTREAM_UNAVAILABLE + "\"}");
         }
     }
 

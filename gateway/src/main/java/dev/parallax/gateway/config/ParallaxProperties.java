@@ -147,6 +147,8 @@ public class ParallaxProperties {
         private String adminSecret = "";
         /** 转发时注入的上游内部令牌（上游可选校验）。 */
         private String internalToken = "";
+        /** 上一枚内部令牌：仅在轮换窗口内同时接受（新旧双令牌平滑轮换）。 */
+        private String internalTokenPrevious = "";
 
         public Duration connectTimeout() {
             return Duration.ofMillis(connectTimeoutMs);
@@ -202,6 +204,14 @@ public class ParallaxProperties {
 
         public void setInternalToken(String internalToken) {
             this.internalToken = internalToken;
+        }
+
+        public String getInternalTokenPrevious() {
+            return internalTokenPrevious;
+        }
+
+        public void setInternalTokenPrevious(String internalTokenPrevious) {
+            this.internalTokenPrevious = internalTokenPrevious;
         }
     }
 

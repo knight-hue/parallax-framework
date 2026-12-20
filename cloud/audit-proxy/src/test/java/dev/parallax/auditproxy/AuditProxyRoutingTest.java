@@ -22,6 +22,7 @@ class AuditProxyRoutingTest extends AuditProxyIntegrationTestBase {
             ResponseEntity<String> response = rest.exchange(
                     path, HttpMethod.GET, new HttpEntity<>(trustedHeaders()), String.class);
             assertThat(response.getStatusCode()).as(path).isEqualTo(HttpStatus.OK);
+            assertThat(response.getHeaders().getFirst("X-Accel-Buffering")).as(path).isEqualTo("no");
             JsonNode body = AuditProxyTestStubs.MAPPER.readTree(response.getBody());
             assertThat(body.get("service").asText()).as(path).isEqualTo("engine");
             assertThat(body.get("path").asText()).as(path).isEqualTo(path);

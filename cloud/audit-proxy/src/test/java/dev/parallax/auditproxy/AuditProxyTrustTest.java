@@ -38,6 +38,18 @@ class AuditProxyTrustTest extends AuditProxyIntegrationTestBase {
     }
 
     @Test
+    void previousTrustTokenIsAcceptedDuringRotationWindow() {
+        HttpHeaders headers = new HttpHeaders();
+        headers.set("X-Parallax-Edge-Auth", "old-trust-token");
+        headers.set("X-Parallax-Operator", "legacy");
+
+        ResponseEntity<String> response = rest.exchange(
+                "/api/v1/meta", HttpMethod.GET, new HttpEntity<>(headers), String.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+    }
+
+    @Test
     void trustedRequestForwardsOperatorCredentialAndTraceId() throws Exception {
         String encodedOperator = "%E5%BC%A0+%E4%B8%89";
         HttpHeaders headers = new HttpHeaders();

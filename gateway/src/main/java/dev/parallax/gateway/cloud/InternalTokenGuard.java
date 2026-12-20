@@ -21,13 +21,24 @@ public class InternalTokenGuard {
 
     public void require(String token) {
         String expected = props.getGateway().getInternalToken();
-        if (expected == null || expected.isBlank()) {
+        String previous = props.getGateway().getInternalTokenPrevious();
+        boolean currentConfigured = expected != null && !expected.isBlank();
+        boolean previousConfigured = previous != null && !previous.isBlank();
+        if (!currentConfigured && !previousConfigured) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "Worker ingress is not configured");
         }
         if (token == null
-                || !MessageDigest.isEqual(
-                        expected.getBytes(StandardCharsets.UTF_8), token.getBytes(StandardCharsets.UTF_8))) {
+                || !(matches(expected, token)
+                        || (previousConfigured && matches(previous, token)))) {
             throw ApiException.unauthorized("Worker credential required");
         }
+    }
+
+    private static boolean matches(String expected, String supplied) {
+        return expected != null
+                && !expected.isBlank()
+                && MessageDigest.isEqual(
+                        expected.getBytes(StandardCharsets.UTF_8),
+                        supplied.getBytes(StandardCharsets.UTF_8));
     }
 }

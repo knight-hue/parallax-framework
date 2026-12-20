@@ -54,6 +54,17 @@ class ProxyInternalControllerTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
     }
 
+    @Test
+    void previousInternalTokenAcceptedDuringRotationWindow() throws Exception {
+        HttpHeaders headers = headers();
+        headers.set("X-Internal-Token", "old-internal-token");
+        ResponseEntity<String> response = rest.exchange(
+                "/api/v1/internal/proxy/authorize", HttpMethod.POST,
+                new HttpEntity<>("{\"method\":\"GET\",\"path\":\"/api/v1/meta\"}", headers),
+                String.class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+    }
+
     private HttpHeaders headersWithoutToken() {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);

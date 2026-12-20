@@ -37,21 +37,21 @@ public class EdgeTrustFilter extends OncePerRequestFilter {
     public static final String PREAUTHORIZED_ATTR = "parallax.edge.preauthorized";
 
     private final String trustToken;
+    private final String previousTrustToken;
 
-    public EdgeTrustFilter(@Value("${parallax.edge.trust-token:}") String trustToken) {
+    public EdgeTrustFilter(
+            @Value("${parallax.edge.trust-token:}") String trustToken,
+            @Value("${parallax.edge.trust-token-previous:}") String previousTrustToken) {
         this.trustToken = trustToken == null ? "" : trustToken;
+        this.previousTrustToken = previousTrustToken == null ? "" : previousTrustToken;
     }
 
     @Override
     protected void doFilterInternal(
             HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        if (!trustToken.isBlank()) {
-            String supplied = request.getHeader(TRUST_HEADER);
-            if (supplied != null
-                    && MessageDigest.isEqual(
-                            trustToken.getBytes(StandardCharsets.UTF_8),
-                            supplied.getBytes(StandardCharsets.UTF_8))) {
+        String supplied = request.getHeader(TRUST_HEADER);
+        if (supplied != null && (matches(trustToken, supplied) || matches(previousTrustToken, supplied))) {
                 String operator = decode(request.getHeader(OPERATOR_HEADER));
                 String role = request.getHeader(ROLE_HEADER);
                 String credentialId = request.getHeader(CREDENTIAL_HEADER);
@@ -65,9 +65,16 @@ public class EdgeTrustFilter extends OncePerRequestFilter {
                         List.of(new SimpleGrantedAuthority("ROLE_" + principal.role())));
                 SecurityContextHolder.getContext().setAuthentication(authentication);
                 request.setAttribute(PREAUTHORIZED_ATTR, Boolean.TRUE);
-            }
         }
         chain.doFilter(request, response);
+    }
+
+    private static boolean matches(String expected, String supplied) {
+        return expected != null
+                && !expected.isBlank()
+                && MessageDigest.isEqual(
+                        expected.getBytes(StandardCharsets.UTF_8),
+                        supplied.getBytes(StandardCharsets.UTF_8));
     }
 
     private static String decode(String value) {

@@ -17,7 +17,7 @@ OpenFeign 提交登记与回填/Resilience4j 引擎熔断），32 项测试通�
 516 passed / 5 skipped（2026-12-19 当时），ruff 通过；`gateway/tools/mutation_audit.py --offline` 2/2 killed。
 `cloud/tools/verify_spring_cloud.py` 在本机真实 MySQL 8.4（3307）+ Redis + Nacos 3.0.3（standalone + MySQL 持久化）+
 Sentinel Dashboard 1.8.9 + Zipkin 3.6.1 上完成 31 项真实多进程冒烟全部 PASS（2 平台实例 / audit-proxy / 2 引擎桩 /
-edge；含三处负载均衡交替、配置热更新约 0.7s、Sentinel 流控、Redis 限流、SSE 首块毫秒级、1MB 透传、Feign 提交
+edge；含三处负载均衡交替、配置热更新（12-19 约 0.7s；2026-12-20 复跑约 1.74s）、Sentinel 流控、Redis 限流、SSE 首块毫秒级、1MB 透传、Feign 提交
 登记回填、Zipkin 三服务 15 span、杀掉实例约 3s 稳定切换、audit-proxy 下线熔断兜底、引擎全下线熔断约 20s 恢复、
 平台下线 fail-closed 503、Nacos 重启后配置仍在且实例自动重连、独立档裸启动仍可用），证据写入
 `eval/java-platform/spring-cloud.json`。限制：单机短时非容量结论；Nacos 非集群；Zipkin 内存存储；Python 引擎
@@ -37,8 +37,11 @@ edge；含三处负载均衡交替、配置热更新约 0.7s、Sentinel 流控�
   单 Agent 0.639±0.096 vs 3 Reader 分散 0.778±0.048，配对差 +1/+2/+2，合并 McNemar p=0.2266 **不显著**；
   Wave B 新语料 v2 三条件（可见/剥离/剥离+等长中性填充）0.792/0.792/0.708，72 调用 0 失败，两两均不显著。
   台账 `exp-20261220-eval/LEDGER.md`。Wave C 受控预算扫描未执行（可选）。
-- 文档同步：`docs/完整构建清单.md`、`docs/OPERATIONS.md`、`backend/.env.example`；Python 全量 537 passed / 5 skipped，ruff 通过，gateway 137 与
-  cloud 32 测试保持通过（本轮只在 Python 侧改动 + 文档）。
+- 文档同步：`docs/完整构建清单.md`、`docs/OPERATIONS.md`、`backend/.env.example`；Python 全量 537 passed / 5 skipped，ruff 通过。
+- 2026-12-20 P0/P1 整改：`verify_spring_cloud.py` 移除本机绝对路径并支持 Windows/Unix 工具定位（`PARALLAX_TOOLS_DIR`/`PARALLAX_NACOS_HOME` 等）；
+  `docker-compose.cloud.yml`/`production.yml` 强制显式令牌并支持 `*_PREVIOUS` 双令牌轮换；内部端点不再经公开 edge 路由暴露；
+  共享合同 `contracts/proxy-contract.json` + 双端契约测试；`/health`/`/ready` GET 放行；edge Redis 限流增加内存桶降级；
+  新增 `cloud/tools/mutation_audit.py` 与 CI `cloud-mutation`、`cloud-docker` job；gateway 141、cloud 36 测试通过；Docker 本机未启动，未做本地镜像构建验收。
 
 ## 新目标待完成范围
 

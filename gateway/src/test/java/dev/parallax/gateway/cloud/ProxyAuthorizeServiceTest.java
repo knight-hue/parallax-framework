@@ -143,11 +143,19 @@ class ProxyAuthorizeServiceTest {
                 {"POST", "/api/v1/auth/token"},
                 {"POST", "/api/v1/platform/webhooks/github"},
                 {"GET", "/api/v1/platform/shares/abc"},
-                {"GET", "/api/v1/internal/cloud/status"},
+                {"GET", "/health"},
+                {"GET", "/ready"},
                 {"GET", "/actuator/health/liveness"}}) {
             var result = service.authorize(req(item[0], item[1], null, null, "10.0.0.4"));
             assertThat(result.allowed()).as(item[1]).isTrue();
         }
+        // 内部端点不再作为免认证路径，且健康检查只允许 GET
+        var internal = service.authorize(req("GET", "/api/v1/internal/cloud/status", null, null, "10.0.0.4"));
+        assertThat(internal.allowed()).isFalse();
+        assertThat(internal.status()).isEqualTo(401);
+        var healthPost = service.authorize(req("POST", "/health", null, null, "10.0.0.4"));
+        assertThat(healthPost.allowed()).isFalse();
+        assertThat(healthPost.status()).isEqualTo(401);
     }
 
     @Test

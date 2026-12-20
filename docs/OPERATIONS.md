@@ -157,10 +157,14 @@ cd backend
 ```
 
 关键环境变量：`PARALLAX_NACOS_ADDR`、`PARALLAX_NACOS_ENABLED`、`PARALLAX_NACOS_INSTANCE_IP`、
-`PARALLAX_EDGE_TRUST_TOKEN`、`PARALLAX_GATEWAY_INTERNAL_TOKEN`、`PARALLAX_ZIPKIN_ENDPOINT`、
-`PARALLAX_SENTINEL_DASHBOARD`、`PARALLAX_SENTINEL_ENABLED`。本地基础设施（Nacos 3.0.3 / Sentinel
-Dashboard 1.8.9 / Zipkin 3.6.1 / Redis）位于 `E:\tools`，脚本会在缺失时尝试启动（Nacos 使用
-`nacos_config` MySQL 库与 8858 控制台端口）。证据与已知限制见 `eval/java-platform/spring-cloud.json`。
+`PARALLAX_EDGE_TRUST_TOKEN`（及可选 `_PREVIOUS` 轮换）、`PARALLAX_GATEWAY_INTERNAL_TOKEN`（及可选 `_PREVIOUS`）、
+`PARALLAX_ZIPKIN_ENDPOINT`、`PARALLAX_SENTINEL_DASHBOARD`、`PARALLAX_SENTINEL_ENABLED`。
+本地基础设施（Nacos 3.0.3 / Sentinel Dashboard 1.8.9 / Zipkin 3.6.1 / Redis / MySQL）不在仓库内，
+用 `PARALLAX_TOOLS_DIR`（或 `PARALLAX_NACOS_HOME` / `PARALLAX_SENTINEL_JAR` / `PARALLAX_ZIPKIN_JAR` /
+`PARALLAX_REDIS_SERVER`）指定位置；脚本不内置本机绝对路径，Windows 与 Linux/macOS 都支持（详见 `cloud/README.md`）。
+compose 云化档不再提供弱默认令牌：必须显式设置 `PARALLAX_GATEWAY_INTERNAL_TOKEN`、`PARALLAX_EDGE_TRUST_TOKEN`、
+`PARALLAX_MYSQL_ROOT_PASSWORD`、`PARALLAX_NACOS_AUTH_TOKEN`、`PARALLAX_NACOS_AUTH_IDENTITY_KEY`、
+`PARALLAX_NACOS_AUTH_IDENTITY_VALUE` 后才能通过 `docker compose config`。证据与已知限制见 `eval/java-platform/spring-cloud.json`。
 
 ## 备份、恢复与运行边界
 

@@ -1,0 +1,30 @@
+{
+  "whitelist_allowed": [
+    "/health",
+    "/ready",
+    "/api/v1/meta",
+    "/api/v1/audits",
+    "/api/v1/audits/demo",
+    "/api/v1/audits/demo/events",
+    "/api/v1/audits/demo/result",
+    "/api/v1/audits/demo/report",
+    "/api/v1/audits/demo/receipts",
+    "/api/v1/audits/demo/repairs",
+    "/api/v1/audits/demo/repairs/0123456789abcdef0123456789abcdef",
+    "/api/v1/audits/demo/repairs/0123456789abcdef0123456789abcdef/approve"
+  ],
+  "whitelist_denied": [
+    "/api/v1/platform/me",
+    "/api/v1/audits/demo/unknown",
+    "/api/v1/audits/demo/events/extra",
+    "/api/v1/audits/bad id",
+    "/api/v1/audits/demo/repairs/not-a-hex-id",
+    "/api/v1/internal/cloud/status"
+  ],
+  "not_found_status": 404,
+  "not_found_error": "接口不存在",
+  "upstream_connection_error": "编排服务连接失败，请稍后重试",
+  "upstream_unavailable_error": "编排服务暂时不可用（熔断保护中），请稍后重试",
+  "sse_buffering_header": "X-Accel-Buffering",
+  "sse_buffering_value": "no"
+}

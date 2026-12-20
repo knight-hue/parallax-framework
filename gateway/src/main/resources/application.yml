@@ -59,6 +59,7 @@ parallax:
     require-auth: ${PARALLAX_GATEWAY_REQUIRE_AUTH:false}
     admin-secret: ${PARALLAX_GATEWAY_ADMIN_SECRET:}
     internal-token: ${PARALLAX_GATEWAY_INTERNAL_TOKEN:}
+    internal-token-previous: ${PARALLAX_GATEWAY_INTERNAL_TOKEN_PREVIOUS:}
   identity:
     # 默认关闭：开启后提交审查需要 API Key 并计入额度。
     # 演示用 compose 档显式打开；生产部署必须打开。

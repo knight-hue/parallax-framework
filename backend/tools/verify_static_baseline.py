@@ -188,7 +188,14 @@ def main() -> int:
     args = parser.parse_args()
     if not args.ruff.is_file():
         raise SystemExit(f"ruff 不存在: {args.ruff}")
-    payload = analyse(args.ruff)
+    try:
+        payload = analyse(args.ruff)
+    except FileNotFoundError as exc:
+        raise SystemExit(
+            f"缺少本地切片源码：{exc}\n"
+            "这些第三方切片 repo/ 被 .gitignore 排除，不在全新克隆中；"
+            "请先按 exp-20261029-v4/build_slices.py 的说明恢复切片，或从实验归档获取后再运行。"
+        ) from exc
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     agg = payload["aggregate"]

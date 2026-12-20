@@ -220,6 +220,50 @@ jobs:
         working-directory: cloud
         run: mvn -B test
 
+  cloud-mutation:
+    name: Java 云化档变异审计
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: 运行云化档变异审计
+        run: python3 cloud/tools/mutation_audit.py
+
+  cloud-docker:
+    name: 云化档镜像构建与 compose 校验（${{ matrix.module }}）
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        module: [edge-gateway, audit-proxy]
+    steps:
+      - uses: actions/checkout@v4
+      - name: 校验 cloud compose 配置
+        if: matrix.module == 'edge-gateway'
+        env:
+          PARALLAX_GATEWAY_INTERNAL_TOKEN: ci-internal-token
+          PARALLAX_EDGE_TRUST_TOKEN: ci-edge-trust-token
+          PARALLAX_MYSQL_ROOT_PASSWORD: ci-mysql-root
+          PARALLAX_NACOS_AUTH_TOKEN: Y2ktbmFjb3MtYXV0aC10b2tlbi0wMTIzNDU2Nzg5
+          PARALLAX_NACOS_AUTH_IDENTITY_KEY: ciIdentity
+          PARALLAX_NACOS_AUTH_IDENTITY_VALUE: ci-identity-value
+        run: docker compose -f docker-compose.yml -f docker-compose.cloud.yml --profile gateway --profile cloud config --quiet
+      - uses: docker/setup-buildx-action@v3
+      - name: 构建 ${{ matrix.module }} 镜像
+        uses: docker/build-push-action@v6
+        with:
+          context: ./cloud
+          file: ./cloud/Dockerfile
+          build-args: MODULE=${{ matrix.module }}
+          push: false
+          tags: parallax-${{ matrix.module }}:ci
+          cache-from: type=gha,scope=cloud-${{ matrix.module }}
+          cache-to: type=gha,mode=max,scope=cloud-${{ matrix.module }}
+
   gateway-mutation:
     name: Java 网关变异审计
     runs-on: ubuntu-latest

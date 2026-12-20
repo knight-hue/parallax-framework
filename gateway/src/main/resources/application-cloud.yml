@@ -38,6 +38,7 @@ parallax:
   edge:
     # 下游（平台自身与 audit-proxy）只在 X-Parallax-Edge-Auth 匹配该令牌时信任网关下传的主体头。
     trust-token: ${PARALLAX_EDGE_TRUST_TOKEN:}
+    trust-token-previous: ${PARALLAX_EDGE_TRUST_TOKEN_PREVIOUS:}
   runtime:
     label: platform-local
   engine:

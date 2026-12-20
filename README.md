@@ -21,6 +21,8 @@
 
 **Java 默认运行档已切换 MySQL，组织/项目权限基础已实现，任务管理仍主要在 Python。目标升级尚未完成。** 秒杀与 XA/TCC/Seata 是独立实验，报告安全分享与短链后置。
 
+> **仓库导航**：平台代码与可运行入口在 `gateway/`、`backend/`、`cloud/`、`frontend/`；机器可读证据在 `eval/`；`exp-20261029-v4/` 与 `exp-20261220-eval/` 是历史实验归档，不是平台运行依赖。默认独立档不依赖 Nacos/Sentinel/Zipkin；云化档是可选叠加层（`cloud/`，见 `cloud/README.md`）。
+
 | 文档 | 用途 |
 | --- | --- |
 | [最终目标](docs/PROJECT_GOALS.md) | 定位、职责、范围和完成判据 |
@@ -247,11 +249,17 @@ cd backend
 .venv\Scripts\python.exe -m parallax.cli audit .\parallax --dry-run
 ```
 
-配置模型后正式运行（复制 `.env.example` 为 `.env` 并填 key）：
+配置模型后正式运行（复制 `.env.example` 为 `.env` 并填 `PARALLAX_LLM_API_KEY`）：
 
 ```bat
+:: 默认出口策略 local_only 只允许回环本地模型；调用 DeepSeek 等远程端点必须显式设置：
+set PARALLAX_LLM_EGRESS=allow_remote
+
+:: 确认 .env 中 PARALLAX_LLM_MODEL=deepseek-chat（.env.example 默认值）
 .venv\Scripts\python.exe -m parallax.cli audit .\parallax --out runs\report.md
 ```
+
+> 最小可演示路径：安装依赖 → 复制 `.env.example` 为 `.env` 填 key → 按上面设置 `PARALLAX_LLM_EGRESS=allow_remote` → 运行 `parallax.cli audit`。如果模型服务在本地（如 `http://127.0.0.1:...`），保持默认 `local_only` 并改 `PARALLAX_LLM_BASE_URL` 即可；完整变量语义见 [docs/OPERATIONS.md](docs/OPERATIONS.md)。
 
 > 已有 `.toolchain/`、`.venv/`、`node_modules/` 时可直接按上面的最短路径跑；没有就按「全新克隆」先装一次。当前完整链路与离线验证见 [OPERATIONS.md](docs/OPERATIONS.md)。
 
@@ -365,10 +373,11 @@ cloud/                          Spring Cloud Alibaba 云化档（独立 Maven �
 eval/acceptance/                验收与回归证据（修复流、Java 缺陷样本）
 eval/java-platform/             平台侧验收证据（真实 broker / MySQL / 多实例 / PR 接入 / 容器隔离）
 eval/labs/                      语言与中间件实验记录
-exp-20261029-v4/                当前一轮对照实验的计划、切片与结果
+exp-20261029-v4/                历史对照实验归档（计划、切片摘要与结果；切片源码不入库）
+exp-20261220-eval/             2026-12-20 补充实验归档（same-info 结果与台账）
 ```
 
-> 最终目标、技术方案、当前状态、验收、运行与实验交接均在本仓库内。工作区同级 `说明材料/` 只保留参赛材料，且不入库。
+> 最终目标、技术方案、当前状态、验收、运行与实验交接均在本仓库内。工作区同级的个人说明材料不入库，本仓库不依赖它们。
 >
 > 仓库文档**不再链接** `../说明材料/`：那些文件不在仓库里，GitHub 上打不开。
 

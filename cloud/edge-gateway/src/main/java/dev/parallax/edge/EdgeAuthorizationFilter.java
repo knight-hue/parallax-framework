@@ -165,6 +165,8 @@ public class EdgeAuthorizationFilter implements GlobalFilter, Ordered {
             return deny(exchange, status, result.error(), result.retryAfterSeconds(), result.body());
         }
         exchange.getAttributes().put(CHOSEN_PLATFORM_URI_ATTR, chosenPlatformBaseUri);
+        // 响应头带出本次选中的平台实例（用于冒烟校验 LB 轮询 / 故障切换；不泄露凭据）
+        exchange.getResponse().getHeaders().set("X-Parallax-Platform-Instance", chosenPlatformBaseUri);
         ServerHttpRequest mutated = req.mutate().headers(h -> {
             h.remove(EDGE_AUTH_HEADER);
             h.remove(OPERATOR_HEADER);

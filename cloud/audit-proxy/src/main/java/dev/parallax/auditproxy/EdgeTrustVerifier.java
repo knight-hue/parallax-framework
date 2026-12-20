@@ -31,9 +31,13 @@ public class EdgeTrustVerifier extends OncePerRequestFilter {
     public static final String ATTR_CREDENTIAL_ID = "parallax.edge.credentialId";
 
     private final String trustToken;
+    private final String previousTrustToken;
 
-    public EdgeTrustVerifier(@Value("${parallax.edge.trust-token:}") String trustToken) {
+    public EdgeTrustVerifier(
+            @Value("${parallax.edge.trust-token:}") String trustToken,
+            @Value("${parallax.edge.trust-token-previous:}") String previousTrustToken) {
         this.trustToken = trustToken == null ? "" : trustToken;
+        this.previousTrustToken = previousTrustToken == null ? "" : previousTrustToken;
     }
 
     @Override
@@ -46,11 +50,8 @@ public class EdgeTrustVerifier extends OncePerRequestFilter {
             HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         String supplied = request.getHeader("X-Parallax-Edge-Auth");
-        boolean ok = !trustToken.isBlank()
-                && supplied != null
-                && MessageDigest.isEqual(
-                        trustToken.getBytes(StandardCharsets.UTF_8),
-                        supplied.getBytes(StandardCharsets.UTF_8));
+        boolean ok = supplied != null
+                && (matches(trustToken, supplied) || matches(previousTrustToken, supplied));
         if (!ok) {
             byte[] body = "{\"success\":false,\"error\":\"未提供有效的访问令牌\"}"
                     .getBytes(StandardCharsets.UTF_8);
@@ -76,5 +77,13 @@ public class EdgeTrustVerifier extends OncePerRequestFilter {
             request.setAttribute(ATTR_CREDENTIAL_ID, credentialId);
         }
         chain.doFilter(request, response);
+    }
+
+    private static boolean matches(String expected, String supplied) {
+        return expected != null
+                && !expected.isBlank()
+                && MessageDigest.isEqual(
+                        expected.getBytes(StandardCharsets.UTF_8),
+                        supplied.getBytes(StandardCharsets.UTF_8));
     }
 }

@@ -157,8 +157,8 @@ export PARALLAX_CALLBACK_TOKEN=$PARALLAX_GATEWAY_INTERNAL_TOKEN
 ## 测试
 
 ```bat
-mvn -o test        :: 137 项单元测试（原有 116 + 云化档 21）；H2 MySQL 兼容模式；不需要 Docker / 中间件
-                   :: 云化档两个服务另在 cloud/ 构建根：mvn -o -B test（32 项）
+mvn -o test        :: 141 项单元测试（原有 116 + 云化档相关 25）；H2 MySQL 兼容模式；不需要 Docker / 中间件
+                   :: 云化档两个服务另在 cloud/ 构建根：mvn -o -B test（36 项）
 mvn -o -Pit verify :: 集成测试；Redis/RabbitMQ 由 Testcontainers 启动
                    :: MySQL IT 另需真实库：设置 PARALLAX_TEST_DB_URL 并加 -Dparallax.test.mysql=true
                    :: 缺失的 redis:7-alpine 会按需拉取；离线可先 docker pull
@@ -211,5 +211,5 @@ MySQL 升级后需增加真实 MySQL 的迁移、锁和隔离测试；H2/历史 
   - `EngineWorkerClient` / `EngineMetaClient`（OpenFeign，`name=parallax-engine`，`contextId` 区分）；`WorkerHttpBridge` 在云化档经 `WorkerHttpBridge.viaFeign` 走 Feign+LB（独立档/测试仍直连固定 URL，状态映射不变）；`EngineInstanceResolver` 用 `LoadBalancerClient` 解析引擎实例，无实例回退 `upstream-base-url`。
   - `CloudStatusController`（`GET /api/v1/internal/cloud/status`，内部令牌）：实例 ID、运行标签、Nacos 实例列表、Feign 引擎元数据。
   - `TraceFilter` 用 ThreadLocal 持有权威 `X-Trace-Id`，避免 Brave 打开观测作用域时覆写 MDC 中 traceId；`ProxyController` SSE 改为逐块 flush。
-- 测试：原有 116 项不动断言全绿；新增云化测试 21 项（授权矩阵、内部端点、信任边界、状态/热更新、实例解析、Feign 派发桥边界），共 137 项。
+- 测试：原有 116 项不动断言全绿；云化相关 25 项（授权矩阵、内部端点、信任边界/令牌轮换、共享代理合同、状态/热更新、实例解析、Feign 派发桥边界），共 141 项。
 - 完整云化架构、多进程启动与冒烟见 [../cloud/README.md](../cloud/README.md)。
