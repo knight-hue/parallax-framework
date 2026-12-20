@@ -5,6 +5,27 @@
 
 ## [Unreleased]
 
+### 2026-12-20 评测补短板（离线补证 + 小规模真实模型对照）
+
+- 新增配对二分类统计与 `backend/tools/verify_arbitration_stats.py`：对旧仲裁证据重算得 0.79→0.92 **不显著**
+  （repeat p=1.0/0.5；合并 p=0.25），输出 `eval/java-platform/blind-arbitration-llm-stats.json`。
+- 新增 `parallax/eval/sensitivity.py` 与 `verify_fingerprint_support_sensitivity.py`：在 48 个历史运行的已落盘 claims 上
+  离线重算行号桶（5–80）与支持阈值（1–4）敏感性；桶基本平稳、阈值强敏感；输出
+  `sensitivity-fingerprint-support.json`。
+- 新增 `verify_static_baseline.py`（ruff `F,E9,B` 同五切片基线：17 诊断，3/51@25 行、1/51@5 行、0/51@0）、
+  `build_cost_quality_frontier.py`（53 个合格历史臂的 task/phase 成本-质量前沿）、
+  `summarize_same_information.py`。
+- 新增模型出口闸门：`PARALLAX_LLM_EGRESS=local_only|allow_remote|deny`，默认 `local_only`；`OpenAICompatClient`
+  创建前调用 `check_llm_egress`（错误不含密钥）；新增 `tests/test_llm_egress.py`。
+- 重建可复现 Java 仲裁语料 `eval/corpus/seed_java_v2/`（8 Java 文件 + ground_truth + manifest，javac 编译通过；
+  旧 `seed_java` 不在仓库，新语料不冒充旧证据）与 `build_java_corpus.py`、`java-corpus-v2.json`、
+  `blind-arbitration-v2.json`；`verify_blind_arbitration*.py`/`verify_gap_attribution.py` 支持 `--corpus`。
+- 新增人工基线协议 `docs/人工基线评审协议.md` 与 `score_human_baseline.py`；`human-baseline.json` 为 `pending`。
+- 真实模型补充（deepseek-chat，Wave A+B 共 90 次调用 / 估算 ¥6.94，上限 ¥30，台账 `exp-20261220-eval/LEDGER.md`）：
+  Wave A S4 同证据同预算 3 重复（单 Agent 0.639±0.096 vs 分散 0.778±0.048，p=0.2266 不显著）；
+  Wave B 新语料三条件仲裁（可见/剥离/等长中性填充 0.792/0.792/0.708，均不显著）。
+- Python 全量测试 539 passed / 5 skipped；同步参赛材料与证据索引。Wave C 受控预算扫描未执行（可选项）。
+
 ### 2026-12-19 Spring Cloud Alibaba 云化档（可选叠加层）
 
 - 新增 `cloud/` 独立 Maven 构建根：`edge-gateway`（Spring Cloud Gateway：一次 authorize 统一鉴权 +

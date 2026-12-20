@@ -344,7 +344,7 @@ backend/                        Python 编排核心（唯一包含机制的部�
 │   ├─ engine.py    装配与执行
 │   ├─ reporting.py 报告渲染
 │   └─ cli.py       命令行入口
-└─ tests/           516 passed / 5 skipped（2026-12-19 实跑，以 pytest 实际收集数为准）
+└─ tests/           539 passed / 5 skipped（2026-12-20 实跑，以 pytest 实际收集数为准）
 
 frontend/                       Next.js 工作台（提交 / 实时事件流 / 账本 / 覆盖率矩阵 / Java 平台任务）
 gateway/                        Java 平台业务后端（身份、项目、任务、预算、Worker 协调、审批与 webhook）

@@ -1,0 +1,88 @@
+{
+  "task_id": "seed-java-v2",
+  "corpus_version": "seed_java_v2",
+  "description": "2026-12 重建的可复现 Java 仲裁语料（新语料，不是 2026-10 旧 seed_java，不能用于复现旧 LLM 证据）。",
+  "planted_defect_count": 4,
+  "defects": [
+    {
+      "id": "v2-account-transfer-no-balance-check",
+      "title": "transfer 直接扣减余额，未校验余额是否充足",
+      "file": "src/main/java/dev/parallax/corpus/java/Account.java",
+      "line_start": 19,
+      "line_end": 19,
+      "defect_class": "business_invariant",
+      "marker": "balances.put(from, fromBalance - amount);"
+    },
+    {
+      "id": "v2-report-export-write-before-validate",
+      "title": "export 先写目标文件后校验内容，失败留下半成品",
+      "file": "src/main/java/dev/parallax/corpus/java/ReportExporter.java",
+      "line_start": 11,
+      "line_end": 11,
+      "defect_class": "atomicity",
+      "marker": "Files.writeString(target, content, StandardCharsets.UTF_8);"
+    },
+    {
+      "id": "v2-token-bucket-non-atomic-refill",
+      "title": "tryAcquire 的非同步补桶与基准时间前移",
+      "file": "src/main/java/dev/parallax/corpus/java/TokenBucket.java",
+      "line_start": 20,
+      "line_end": 20,
+      "defect_class": "concurrency",
+      "marker": "lastRefillMillis = now;"
+    },
+    {
+      "id": "v2-config-swallow-number-format",
+      "title": "getInt 吞掉 NumberFormatException 并返回 0",
+      "file": "src/main/java/dev/parallax/corpus/java/ConfigLoader.java",
+      "line_start": 17,
+      "line_end": 17,
+      "defect_class": "error_handling",
+      "marker": "return 0;"
+    }
+  ],
+  "guarded_twins": [
+    {
+      "file": "reference/Account.java",
+      "method": "transfer",
+      "expected": "not_a_defect"
+    },
+    {
+      "file": "reference/ReportExporter.java",
+      "method": "export",
+      "expected": "not_a_defect"
+    },
+    {
+      "file": "reference/TokenBucket.java",
+      "method": "tryAcquire",
+      "expected": "not_a_defect"
+    },
+    {
+      "file": "reference/ConfigLoader.java",
+      "method": "getInt",
+      "expected": "not_a_defect"
+    }
+  ],
+  "no_signal": [
+    {
+      "file": "reference/Account.java",
+      "method": "balanceOf",
+      "claim_type": "business_invariant"
+    },
+    {
+      "file": "reference/ConfigLoader.java",
+      "method": "ConfigLoader",
+      "claim_type": "error_handling"
+    },
+    {
+      "file": "reference/TokenBucket.java",
+      "method": "availableTokens",
+      "claim_type": "concurrency"
+    },
+    {
+      "file": "reference/TokenBucket.java",
+      "method": "TokenBucket",
+      "claim_type": "concurrency"
+    }
+  ]
+}

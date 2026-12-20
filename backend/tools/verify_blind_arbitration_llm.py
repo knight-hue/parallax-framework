@@ -9,7 +9,8 @@
 判据来自 `eval/corpus/seed_java/ground_truth.json`：植入缺陷 → 期望 high_confidence，
 已修复双胞胎与无信号位置 → 期望 pending。
 
-用法（需要 backend/.env 中配置可用的模型）：
+用法（需要 backend/.env 中配置可用的模型；远程端点需显式 allow_remote）：
+    $env:PARALLAX_LLM_EGRESS="allow_remote"
     .venv\\Scripts\\python.exe tools\\verify_blind_arbitration_llm.py --repeats 2 --out ..\\eval\\java-platform\\blind-arbitration-llm.json
 """
 
@@ -19,6 +20,7 @@ import argparse
 import asyncio
 import json
 import time
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -87,9 +89,13 @@ def _dispute_rows(samples: list[dict[str, Any]], *, dissenter: int) -> list[dict
 
 
 async def run_condition(
-    client: OpenAICompatClient, rows: list[dict[str, Any]], *, redact: bool
+    client: OpenAICompatClient,
+    rows: list[dict[str, Any]],
+    *,
+    redact: bool,
+    pad_neutral: bool = False,
 ) -> list[dict[str, Any]]:
-    arbitrator = LLMArbitrator(client, redact_statements=redact)
+    arbitrator = LLMArbitrator(client, redact_statements=redact, pad_neutral=pad_neutral)
     results: list[dict[str, Any]] = []
     for row in rows:
         started = time.perf_counter()
@@ -141,8 +147,14 @@ def summarise(rows: list[dict[str, Any]], condition: str) -> dict[str, Any]:
 async def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=None)
+    parser.add_argument("--corpus", type=Path, default=base.DEFAULT_CORPUS)
     parser.add_argument("--repeats", type=int, default=2)
     parser.add_argument("--limit", type=int, default=0, help="只跑前 N 个场景（调试用）")
+    parser.add_argument(
+        "--neutral-control",
+        action="store_true",
+        help="增加 redacted_padded 条件：结论剥离 + 与 statement 等长的中性填充文本",
+    )
     args = parser.parse_args()
 
     settings = load_settings()
@@ -150,18 +162,26 @@ async def main() -> int:
         print("未配置模型 API Key，无法运行真实模型实验")
         return 2
 
-    samples = base.build_cases()
+    samples = base.build_cases(args.corpus)
     if args.limit:
         samples = samples[: args.limit]
 
     client = OpenAICompatClient(settings)
     started = time.perf_counter()
-    conditions: dict[str, list[dict[str, Any]]] = {"statement_visible": [], "redacted": []}
+    condition_specs: list[tuple[str, bool, bool]] = [
+        ("statement_visible", False, False),
+        ("redacted", True, False),
+    ]
+    if args.neutral_control:
+        condition_specs.append(("redacted_padded", True, True))
+    conditions: dict[str, list[dict[str, Any]]] = {
+        name: [] for name, _redact, _pad in condition_specs
+    }
     try:
         for repeat in range(args.repeats):
-            for name, redact in (("statement_visible", False), ("redacted", True)):
+            for name, redact, pad_neutral in condition_specs:
                 rows = _dispute_rows(samples, dissenter=repeat)
-                results = await run_condition(client, rows, redact=redact)
+                results = await run_condition(client, rows, redact=redact, pad_neutral=pad_neutral)
                 for item in results:
                     item["repeat"] = repeat
                 conditions[name].extend(results)
@@ -172,10 +192,14 @@ async def main() -> int:
 
     payload = {
         "experiment": "blind-arbitration-llm",
-        "date": "2026-10-25",
+        "date": date.today().isoformat(),
         "model": settings.llm_model,
         "base_url_host": settings.llm_base_url.split("//")[-1].split("/")[0],
-        "corpus": "eval/corpus/seed_java",
+        "corpus": (
+            args.corpus.resolve().relative_to(base.REPO).as_posix()
+            if args.corpus.resolve().is_relative_to(base.REPO)
+            else str(args.corpus)
+        ),
         "design": {
             "cases": len(samples),
             "repeats": args.repeats,
@@ -183,17 +207,25 @@ async def main() -> int:
             "conditions": {
                 "statement_visible": "把双方自然语言结论发给模型",
                 "redacted": "只给立场、证据指针与引用片段，不发结论",
+                **(
+                    {
+                        "redacted_padded": (
+                            "只给立场、证据指针与引用片段，并附加与 statement 等长的中性填充文本"
+                        )
+                    }
+                    if args.neutral_control
+                    else {}
+                ),
             },
         },
-        "summary": [
-            summarise(conditions["statement_visible"], "statement_visible"),
-            summarise(conditions["redacted"], "redacted"),
-        ],
+        "neutral_control": args.neutral_control,
+        "summary": [summarise(conditions[name], name) for name, _r, _p in condition_specs],
         "rows": conditions,
         "wall_seconds": elapsed,
         "usage": usage,
         "limitations": [
             "12 个场景（4 植入缺陷 + 8 对照）规模很小，只作方向性证据，不作统计显著性主张。",
+            "若含 redacted_padded：它只控制文本长度，中性填充文本仍可能改变模型行为；不是严格的 token 级匹配。",
             "同一端点的单模型自审：模型既可能是提结论的一方，也可能是仲裁方，独立性受此限制。",
             "模型别名不构成官方型号证明；失败调用记为 disputed 并单独报告。",
             "ground truth 只有 4 个缺陷，缺陷类覆盖为 business_invariant/atomicity/concurrency/error_handling 各一例。",

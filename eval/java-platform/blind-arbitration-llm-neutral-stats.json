@@ -1,0 +1,338 @@
+{
+  "experiment": "blind-arbitration-llm-stats",
+  "generated_from": "eval/java-platform/blind-arbitration-llm-neutral.json",
+  "alpha": 0.05,
+  "method": "对全部条件下两两配对 (case_id, repeat) 的 correct；精确双侧 McNemar + 自助法 95% CI；重复不合并；pooled 仅作反保守下界参考。",
+  "conditions": [
+    "statement_visible",
+    "redacted",
+    "redacted_padded"
+  ],
+  "pairwise": {
+    "statement_visible__vs__redacted": {
+      "control": "statement_visible",
+      "treatment": "redacted",
+      "alpha": 0.05,
+      "method": "按 (case_id, repeat) 配对 correct；精确双侧 McNemar、配对差值百分位自助法 95% CI；重复不合并，另给 case 级汇总与需警惕的合并口径。",
+      "analyses": {
+        "repeat_0": {
+          "n_pairs": 12,
+          "both_correct": 9,
+          "only_control_correct": 1,
+          "only_treatment_correct": 1,
+          "neither_correct": 1,
+          "control_correct": 10,
+          "treatment_correct": 10,
+          "control_accuracy": 0.833333,
+          "treatment_accuracy": 0.833333,
+          "risk_difference": 0.0,
+          "risk_difference_ci": [
+            -0.25,
+            0.25
+          ],
+          "mcnemar_p": 1.0,
+          "alpha": 0.05,
+          "significant": false
+        },
+        "repeat_1": {
+          "n_pairs": 12,
+          "both_correct": 9,
+          "only_control_correct": 0,
+          "only_treatment_correct": 0,
+          "neither_correct": 3,
+          "control_correct": 9,
+          "treatment_correct": 9,
+          "control_accuracy": 0.75,
+          "treatment_accuracy": 0.75,
+          "risk_difference": 0.0,
+          "risk_difference_ci": [
+            0.0,
+            0.0
+          ],
+          "mcnemar_p": 1.0,
+          "alpha": 0.05,
+          "significant": false
+        },
+        "case_level_both_correct": {
+          "n_pairs": 12,
+          "both_correct": 9,
+          "only_control_correct": 0,
+          "only_treatment_correct": 0,
+          "neither_correct": 3,
+          "control_correct": 9,
+          "treatment_correct": 9,
+          "control_accuracy": 0.75,
+          "treatment_accuracy": 0.75,
+          "risk_difference": 0.0,
+          "risk_difference_ci": [
+            0.0,
+            0.0
+          ],
+          "mcnemar_p": 1.0,
+          "alpha": 0.05,
+          "significant": false
+        },
+        "case_level_any_correct": {
+          "n_pairs": 12,
+          "both_correct": 9,
+          "only_control_correct": 1,
+          "only_treatment_correct": 1,
+          "neither_correct": 1,
+          "control_correct": 10,
+          "treatment_correct": 10,
+          "control_accuracy": 0.833333,
+          "treatment_accuracy": 0.833333,
+          "risk_difference": 0.0,
+          "risk_difference_ci": [
+            -0.25,
+            0.25
+          ],
+          "mcnemar_p": 1.0,
+          "alpha": 0.05,
+          "significant": false
+        },
+        "pooled_repeats_warning": {
+          "n_pairs": 24,
+          "both_correct": 18,
+          "only_control_correct": 1,
+          "only_treatment_correct": 1,
+          "neither_correct": 4,
+          "control_correct": 19,
+          "treatment_correct": 19,
+          "control_accuracy": 0.791667,
+          "treatment_accuracy": 0.791667,
+          "risk_difference": 0.0,
+          "risk_difference_ci": [
+            -0.125,
+            0.125
+          ],
+          "mcnemar_p": 1.0,
+          "alpha": 0.05,
+          "significant": false,
+          "warning": "每对是 (case_id, repeat)，同一案例重复被当作独立样本；违反 stats.py 的口径，p 值偏乐观，只作下界参考，结论以按 repeat 分层为准。"
+        }
+      },
+      "any_stratified_analysis_significant": false
+    },
+    "statement_visible__vs__redacted_padded": {
+      "control": "statement_visible",
+      "treatment": "redacted_padded",
+      "alpha": 0.05,
+      "method": "按 (case_id, repeat) 配对 correct；精确双侧 McNemar、配对差值百分位自助法 95% CI；重复不合并，另给 case 级汇总与需警惕的合并口径。",
+      "analyses": {
+        "repeat_0": {
+          "n_pairs": 12,
+          "both_correct": 9,
+          "only_control_correct": 1,
+          "only_treatment_correct": 0,
+          "neither_correct": 2,
+          "control_correct": 10,
+          "treatment_correct": 9,
+          "control_accuracy": 0.833333,
+          "treatment_accuracy": 0.75,
+          "risk_difference": -0.083333,
+          "risk_difference_ci": [
+            -0.25,
+            0.0
+          ],
+          "mcnemar_p": 1.0,
+          "alpha": 0.05,
+          "significant": false
+        },
+        "repeat_1": {
+          "n_pairs": 12,
+          "both_correct": 8,
+          "only_control_correct": 1,
+          "only_treatment_correct": 0,
+          "neither_correct": 3,
+          "control_correct": 9,
+          "treatment_correct": 8,
+          "control_accuracy": 0.75,
+          "treatment_accuracy": 0.666667,
+          "risk_difference": -0.083333,
+          "risk_difference_ci": [
+            -0.25,
+            0.0
+          ],
+          "mcnemar_p": 1.0,
+          "alpha": 0.05,
+          "significant": false
+        },
+        "case_level_both_correct": {
+          "n_pairs": 12,
+          "both_correct": 8,
+          "only_control_correct": 1,
+          "only_treatment_correct": 0,
+          "neither_correct": 3,
+          "control_correct": 9,
+          "treatment_correct": 8,
+          "control_accuracy": 0.75,
+          "treatment_accuracy": 0.666667,
+          "risk_difference": -0.083333,
+          "risk_difference_ci": [
+            -0.25,
+            0.0
+          ],
+          "mcnemar_p": 1.0,
+          "alpha": 0.05,
+          "significant": false
+        },
+        "case_level_any_correct": {
+          "n_pairs": 12,
+          "both_correct": 9,
+          "only_control_correct": 1,
+          "only_treatment_correct": 0,
+          "neither_correct": 2,
+          "control_correct": 10,
+          "treatment_correct": 9,
+          "control_accuracy": 0.833333,
+          "treatment_accuracy": 0.75,
+          "risk_difference": -0.083333,
+          "risk_difference_ci": [
+            -0.25,
+            0.0
+          ],
+          "mcnemar_p": 1.0,
+          "alpha": 0.05,
+          "significant": false
+        },
+        "pooled_repeats_warning": {
+          "n_pairs": 24,
+          "both_correct": 17,
+          "only_control_correct": 2,
+          "only_treatment_correct": 0,
+          "neither_correct": 5,
+          "control_correct": 19,
+          "treatment_correct": 17,
+          "control_accuracy": 0.791667,
+          "treatment_accuracy": 0.708333,
+          "risk_difference": -0.083333,
+          "risk_difference_ci": [
+            -0.208333,
+            0.0
+          ],
+          "mcnemar_p": 0.5,
+          "alpha": 0.05,
+          "significant": false,
+          "warning": "每对是 (case_id, repeat)，同一案例重复被当作独立样本；违反 stats.py 的口径，p 值偏乐观，只作下界参考，结论以按 repeat 分层为准。"
+        }
+      },
+      "any_stratified_analysis_significant": false
+    },
+    "redacted__vs__redacted_padded": {
+      "control": "redacted",
+      "treatment": "redacted_padded",
+      "alpha": 0.05,
+      "method": "按 (case_id, repeat) 配对 correct；精确双侧 McNemar、配对差值百分位自助法 95% CI；重复不合并，另给 case 级汇总与需警惕的合并口径。",
+      "analyses": {
+        "repeat_0": {
+          "n_pairs": 12,
+          "both_correct": 9,
+          "only_control_correct": 1,
+          "only_treatment_correct": 0,
+          "neither_correct": 2,
+          "control_correct": 10,
+          "treatment_correct": 9,
+          "control_accuracy": 0.833333,
+          "treatment_accuracy": 0.75,
+          "risk_difference": -0.083333,
+          "risk_difference_ci": [
+            -0.25,
+            0.0
+          ],
+          "mcnemar_p": 1.0,
+          "alpha": 0.05,
+          "significant": false
+        },
+        "repeat_1": {
+          "n_pairs": 12,
+          "both_correct": 8,
+          "only_control_correct": 1,
+          "only_treatment_correct": 0,
+          "neither_correct": 3,
+          "control_correct": 9,
+          "treatment_correct": 8,
+          "control_accuracy": 0.75,
+          "treatment_accuracy": 0.666667,
+          "risk_difference": -0.083333,
+          "risk_difference_ci": [
+            -0.25,
+            0.0
+          ],
+          "mcnemar_p": 1.0,
+          "alpha": 0.05,
+          "significant": false
+        },
+        "case_level_both_correct": {
+          "n_pairs": 12,
+          "both_correct": 8,
+          "only_control_correct": 1,
+          "only_treatment_correct": 0,
+          "neither_correct": 3,
+          "control_correct": 9,
+          "treatment_correct": 8,
+          "control_accuracy": 0.75,
+          "treatment_accuracy": 0.666667,
+          "risk_difference": -0.083333,
+          "risk_difference_ci": [
+            -0.25,
+            0.0
+          ],
+          "mcnemar_p": 1.0,
+          "alpha": 0.05,
+          "significant": false
+        },
+        "case_level_any_correct": {
+          "n_pairs": 12,
+          "both_correct": 9,
+          "only_control_correct": 1,
+          "only_treatment_correct": 0,
+          "neither_correct": 2,
+          "control_correct": 10,
+          "treatment_correct": 9,
+          "control_accuracy": 0.833333,
+          "treatment_accuracy": 0.75,
+          "risk_difference": -0.083333,
+          "risk_difference_ci": [
+            -0.25,
+            0.0
+          ],
+          "mcnemar_p": 1.0,
+          "alpha": 0.05,
+          "significant": false
+        },
+        "pooled_repeats_warning": {
+          "n_pairs": 24,
+          "both_correct": 17,
+          "only_control_correct": 2,
+          "only_treatment_correct": 0,
+          "neither_correct": 5,
+          "control_correct": 19,
+          "treatment_correct": 17,
+          "control_accuracy": 0.791667,
+          "treatment_accuracy": 0.708333,
+          "risk_difference": -0.083333,
+          "risk_difference_ci": [
+            -0.208333,
+            0.0
+          ],
+          "mcnemar_p": 0.5,
+          "alpha": 0.05,
+          "significant": false,
+          "warning": "每对是 (case_id, repeat)，同一案例重复被当作独立样本；违反 stats.py 的口径，p 值偏乐观，只作下界参考，结论以按 repeat 分层为准。"
+        }
+      },
+      "any_stratified_analysis_significant": false
+    }
+  },
+  "conclusion": {
+    "any_stratified_analysis_significant": false,
+    "statement": "在 n=12 案例的小样本下，各条件两两差异按重复/案例口径均不显著；这只能说明当前证据不足以区分条件，不得据此宣称任一条件更优或更差。"
+  },
+  "limitations": [
+    "原始样本仅 12 个案例、4 个真实缺陷，统计功效很低；不显著不等于无效应。",
+    "同一端点的单模型自审：模型既可能是提结论一方，也可能是仲裁方。",
+    "redacted_padded 只做字符等长中性填充，不是 token 级严格匹配。",
+    "本文件只重算已有证据，不修改旧文件，也不发起任何模型调用。"
+  ]
+}

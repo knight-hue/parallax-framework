@@ -1,0 +1,15 @@
+{
+  "corpus_version": "seed_java_v2",
+  "note": "2026-12 重建的新语料，不是旧 seed_java；不得用于声称复现旧证据。",
+  "files": {
+    "ground_truth.json": "84fb35eba744e8504fee7fa482cbc2ce3f9f85def85f2738f0d47734904f018b",
+    "reference/Account.java": "eaf98921aea5bd871e6a94932e7900bbe9fa1a08a2184fefd7a64a4acd8896aa",
+    "reference/ConfigLoader.java": "0255870bd470967538554c0cac166802470de105e3fb1e61727f5e665e4a2e6e",
+    "reference/ReportExporter.java": "b72830aef15498b048edf47ba3ffca0045c57c16d63195fd9bdfc982994dd76b",
+    "reference/TokenBucket.java": "10c979d4a202a4f64bfe5a31a20946c52cff4e10d4d9bcdcdab14b6afc1dd95d",
+    "src/main/java/dev/parallax/corpus/java/Account.java": "39e698da44ad152cf60ef410137da58c01949dded1c655b0f5707be8713b302b",
+    "src/main/java/dev/parallax/corpus/java/ConfigLoader.java": "66644edf2290d270baa49c4ed4de15fb2761f78cc8cd0688f83fce6ff6c377ea",
+    "src/main/java/dev/parallax/corpus/java/ReportExporter.java": "b3f28c3710c18f954a909595dd157f5ef56e7643ec4a4d51b9f064c0a40f18fc",
+    "src/main/java/dev/parallax/corpus/java/TokenBucket.java": "04af6660312184ef31c980bf6264c215281825b4ee5582e0b09f60e558b4ff92"
+  }
+}

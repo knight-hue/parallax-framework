@@ -62,6 +62,10 @@ eval/*
 !eval/java-platform/
 !eval/labs/
 !eval/acceptance/
+# 2026-12 重建的 Java 仲裁语料（自写代码，非第三方语料）
+!eval/corpus/
+eval/corpus/*
+!eval/corpus/seed_java_v2/
 
 # 修复流证据里有代码 diff、模型提案原文与逐条 claim，仍只留本地
 eval/acceptance/20261020/repair/claims.json

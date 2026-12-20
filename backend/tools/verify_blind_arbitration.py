@@ -47,7 +47,7 @@ from parallax.domain.enums import ClaimStatus, Polarity
 from parallax.domain.models import Claim, EvidenceUnit, SourceRef
 
 REPO = Path(__file__).resolve().parents[2]
-CORPUS = REPO / "eval" / "corpus" / "seed_java"
+DEFAULT_CORPUS = REPO / "eval" / "corpus" / "seed_java_v2"
 CLASSES = ("Account", "ReportExporter", "TokenBucket", "ConfigLoader")
 
 _METHOD = re.compile(
@@ -131,14 +131,15 @@ def _claim(
     )
 
 
-def build_cases() -> list[dict[str, Any]]:
-    truth = json.loads((CORPUS / "ground_truth.json").read_text(encoding="utf-8"))
+def build_cases(corpus: Path | None = None) -> list[dict[str, Any]]:
+    corpus = Path(corpus) if corpus is not None else DEFAULT_CORPUS
+    truth = json.loads((corpus / "ground_truth.json").read_text(encoding="utf-8"))
     units: dict[str, EvidenceUnit] = {}
     ranges: dict[str, dict[str, tuple[int, int]]] = {}
     for rel in [f"src/main/java/dev/parallax/corpus/java/{name}.java" for name in CLASSES] + [
         f"reference/{name}.java" for name in CLASSES
     ]:
-        text = (CORPUS / rel).read_text(encoding="utf-8")
+        text = (corpus / rel).read_text(encoding="utf-8")
         units[rel] = _unit(rel, text)
         ranges[rel] = _method_ranges(text.splitlines())
 
@@ -305,11 +306,12 @@ def summarise(run_result: dict[str, Any]) -> dict[str, Any]:
 async def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=None)
+    parser.add_argument("--corpus", type=Path, default=DEFAULT_CORPUS)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--sweep", type=float, nargs="+", default=[0.0, 0.25, 0.5, 0.75, 1.0])
     args = parser.parse_args()
 
-    samples = build_cases()
+    samples = build_cases(args.corpus)
     runs = [await run(samples, stickiness, args.seed) for stickiness in args.sweep]
     summary = [summarise(result) for result in runs]
 
@@ -326,8 +328,16 @@ async def main() -> int:
 
     payload = {
         "experiment": "blind-arbitration-ab",
-        "date": "2026-10-22",
-        "corpus": "eval/corpus/seed_java",
+        "date": "2026-12-20",
+        "corpus": (
+            args.corpus.resolve().relative_to(REPO).as_posix()
+            if args.corpus.resolve().is_relative_to(REPO)
+            else str(args.corpus)
+        ),
+        "corpus_note": (
+            "seed_java_v2 是 2026-12 重建的新语料，不是 2026-10 旧 seed_java，"
+            "不能用于声称复现旧 blind-arbitration-llm.json 证据。"
+        ),
         "corpus_digests": sorted({sample["unit"].content_hash for sample in samples}),
         "seed": args.seed,
         "design": {

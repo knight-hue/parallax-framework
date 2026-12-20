@@ -6,11 +6,15 @@
 
 from __future__ import annotations
 
+import ipaddress
 from pathlib import Path
 from typing import Literal
+from urllib.parse import urlsplit
 
 from pydantic import AliasChoices, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from parallax.domain.errors import ConfigurationError
 
 
 class Settings(BaseSettings):
@@ -52,6 +56,13 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("PARALLAX_LLM_MODEL", "OPENAI_MODEL"),
     )
     llm_provider: Literal["auto", "openai", "openai_compat", "deepseek"] = "auto"
+    llm_egress_policy: Literal["local_only", "allow_remote", "deny"] = Field(
+        default="local_only",
+        validation_alias=AliasChoices("PARALLAX_LLM_EGRESS", "PARALLAX_LLM_EGRESS_POLICY"),
+    )
+    """模型出口闸门。默认 `local_only` 只允许回环地址（本地模型）；远程 API 必须显式改
+    `allow_remote`，`deny` 禁止任何模型调用。它管的是“代码/证据能发到哪个端点”，
+    不是内容脱敏/DLP。"""
     """模型供应商。`auto` 按 base_url 域名推断；显式指定时优先。
 
     差异只影响请求参数（是否发 temperature / reasoning_effort / response_format、
@@ -364,6 +375,36 @@ class Settings(BaseSettings):
 
     def effective_min_independent_support(self) -> int:
         return self.min_independent_support or self.support_threshold
+
+
+def check_llm_egress(base_url: str, policy: str) -> None:
+    """在创建模型客户端前检查端点是否符合出口策略（不依赖网络、不接触密钥）。
+
+    - `allow_remote`：放行；
+    - `deny`：一律拒绝；
+    - `local_only`：仅允许回环主机（localhost / 127.0.0.0/8 / ::1）。
+    失败抛 `ConfigurationError`，错误消息只含 host，不含 API Key。
+    """
+    if policy == "allow_remote":
+        return
+    if policy == "deny":
+        raise ConfigurationError("模型出口策略为 deny，禁止任何模型请求")
+    if policy != "local_only":
+        raise ConfigurationError(f"未知的模型出口策略: {policy!r}")
+    host = urlsplit(str(base_url)).hostname
+    if not host:
+        raise ConfigurationError("模型 base_url 缺少主机名，local_only 策略拒绝")
+    if host.lower() == "localhost":
+        return
+    try:
+        if ipaddress.ip_address(host).is_loopback:
+            return
+    except ValueError:
+        pass
+    raise ConfigurationError(
+        f"模型出口策略 local_only 只允许回环地址，拒绝远程端点 host={host!r}；"
+        "如确需调用远程模型，请显式设置 PARALLAX_LLM_EGRESS=allow_remote"
+    )
 
 
 def load_settings(**overrides: object) -> Settings:

@@ -312,3 +312,21 @@ def test_llm_arbitrator_render_can_hide_the_conclusion():
     assert "这里有明确的竞态条件" not in hidden
     assert "主张问题存在" in hidden
     assert "Sample.java:1-20" in hidden
+
+
+def test_llm_arbitrator_neutral_padding_matches_statement_length_without_leaking():
+    from parallax.infra.arbitrator_llm import LLMArbitrator
+
+    claim = _claim(
+        polarity=Polarity.ASSERT,
+        claim_type="concurrency",
+        agent="r1",
+        statement="这里有明确的竞态条件，更新基准时间不是原子操作",
+    )
+    visible = LLMArbitrator._render(claim, redact=False)
+    padded = LLMArbitrator._render(claim, redact=True, pad_neutral=True)
+    assert claim.statement not in padded
+    assert len(padded) == len(visible)
+    # 不能开启非剥离的 padding
+    with pytest.raises(ValueError):
+        LLMArbitrator(object(), redact_statements=False, pad_neutral=True)

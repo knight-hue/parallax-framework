@@ -1,0 +1,336 @@
+{
+  "experiment": "static-analysis-baseline",
+  "date": "2026-12-20",
+  "tool": {
+    "name": "ruff",
+    "version": "ruff 0.17.1",
+    "select": "F,E9,B"
+  },
+  "corpus": [
+    "exp-20261029-v4/p1-subsample/S1/repo",
+    "exp-20261029-v4/p1-subsample/S2/repo",
+    "exp-20261029-v4/p1-subsample/S3/repo",
+    "exp-20261029-v4/p1-subsample/S4/repo",
+    "exp-20261029-v4/p1-subsample/S6/repo"
+  ],
+  "method": "在 E1 的五个切片仓库上运行 ruff check --select F,E9,B，把每条诊断转成缺陷断言（文件+起止行），用 exp-20261029-v4/tools/score.py 同一口径在容差 25/5/0 下对 ground_truth.json 打分。",
+  "tolerances": [
+    25,
+    5,
+    0
+  ],
+  "aggregate": {
+    "slices": 5,
+    "defects_total": 51,
+    "ruff_diagnostics": 17,
+    "claims_scored": 17,
+    "hits": {
+      "25": 3,
+      "5": 1,
+      "0": 0
+    },
+    "recall": {
+      "25": 0.0588,
+      "5": 0.0196,
+      "0": 0.0
+    }
+  },
+  "per_slice": [
+    {
+      "slice": "S1",
+      "defects_total": 9,
+      "ruff_diagnostics": 4,
+      "claims_scored": 4,
+      "hits": {
+        "25": 0,
+        "5": 0,
+        "0": 0
+      },
+      "recall": {
+        "25": 0.0,
+        "5": 0.0,
+        "0": 0.0
+      },
+      "missed": {
+        "25": [
+          "d1-stock-seed-overwrite",
+          "d2-get-many-missing-zero",
+          "d3-list-turns-earliest",
+          "d4-idempotency-key-scope",
+          "d5-empty-lines-allowed",
+          "d6-subtotal-off-by-one",
+          "d7-freight-renewal-40",
+          "d8-exchange-rate-inverse",
+          "d9-from-major-truncates"
+        ],
+        "5": [
+          "d1-stock-seed-overwrite",
+          "d2-get-many-missing-zero",
+          "d3-list-turns-earliest",
+          "d4-idempotency-key-scope",
+          "d5-empty-lines-allowed",
+          "d6-subtotal-off-by-one",
+          "d7-freight-renewal-40",
+          "d8-exchange-rate-inverse",
+          "d9-from-major-truncates"
+        ],
+        "0": [
+          "d1-stock-seed-overwrite",
+          "d2-get-many-missing-zero",
+          "d3-list-turns-earliest",
+          "d4-idempotency-key-scope",
+          "d5-empty-lines-allowed",
+          "d6-subtotal-off-by-one",
+          "d7-freight-renewal-40",
+          "d8-exchange-rate-inverse",
+          "d9-from-major-truncates"
+        ]
+      },
+      "rule_counts": {
+        "F401": 1,
+        "F821": 3
+      }
+    },
+    {
+      "slice": "S2",
+      "defects_total": 10,
+      "ruff_diagnostics": 0,
+      "claims_scored": 0,
+      "hits": {
+        "25": 0,
+        "5": 0,
+        "0": 0
+      },
+      "recall": {
+        "25": 0.0,
+        "5": 0.0,
+        "0": 0.0
+      },
+      "missed": {
+        "25": [
+          "d1-tie-break-lost",
+          "d2-price-cap-boundary",
+          "d3-zero-score-candidates",
+          "d4-context-ratios-swapped",
+          "d5-primary-sku-is-last",
+          "d6-top-k-validation-dropped",
+          "d7-budget-tier-boundary",
+          "d8-budget-remaining-negative",
+          "d9-budget-zero-not-disabled",
+          "d10-negative-charge-accepted"
+        ],
+        "5": [
+          "d1-tie-break-lost",
+          "d2-price-cap-boundary",
+          "d3-zero-score-candidates",
+          "d4-context-ratios-swapped",
+          "d5-primary-sku-is-last",
+          "d6-top-k-validation-dropped",
+          "d7-budget-tier-boundary",
+          "d8-budget-remaining-negative",
+          "d9-budget-zero-not-disabled",
+          "d10-negative-charge-accepted"
+        ],
+        "0": [
+          "d1-tie-break-lost",
+          "d2-price-cap-boundary",
+          "d3-zero-score-candidates",
+          "d4-context-ratios-swapped",
+          "d5-primary-sku-is-last",
+          "d6-top-k-validation-dropped",
+          "d7-budget-tier-boundary",
+          "d8-budget-remaining-negative",
+          "d9-budget-zero-not-disabled",
+          "d10-negative-charge-accepted"
+        ]
+      },
+      "rule_counts": {}
+    },
+    {
+      "slice": "S3",
+      "defects_total": 10,
+      "ruff_diagnostics": 3,
+      "claims_scored": 3,
+      "hits": {
+        "25": 0,
+        "5": 0,
+        "0": 0
+      },
+      "recall": {
+        "25": 0.0,
+        "5": 0.0,
+        "0": 0.0
+      },
+      "missed": {
+        "25": [
+          "d1-error-text-counted-as-schema-violation",
+          "d2-hard-reject-without-evidence",
+          "d3-required-field-dropped",
+          "d4-recent-actions-window-wrong",
+          "d5-due-before-any-round",
+          "d6-consecutive-empty-never-resets",
+          "d7-order-currency-consistency-dropped",
+          "d8-cancel-blank-reason-accepted",
+          "d9-cancel-allowed-from-draft",
+          "d10-total-double-counts-first-line"
+        ],
+        "5": [
+          "d1-error-text-counted-as-schema-violation",
+          "d2-hard-reject-without-evidence",
+          "d3-required-field-dropped",
+          "d4-recent-actions-window-wrong",
+          "d5-due-before-any-round",
+          "d6-consecutive-empty-never-resets",
+          "d7-order-currency-consistency-dropped",
+          "d8-cancel-blank-reason-accepted",
+          "d9-cancel-allowed-from-draft",
+          "d10-total-double-counts-first-line"
+        ],
+        "0": [
+          "d1-error-text-counted-as-schema-violation",
+          "d2-hard-reject-without-evidence",
+          "d3-required-field-dropped",
+          "d4-recent-actions-window-wrong",
+          "d5-due-before-any-round",
+          "d6-consecutive-empty-never-resets",
+          "d7-order-currency-consistency-dropped",
+          "d8-cancel-blank-reason-accepted",
+          "d9-cancel-allowed-from-draft",
+          "d10-total-double-counts-first-line"
+        ]
+      },
+      "rule_counts": {
+        "B905": 3
+      }
+    },
+    {
+      "slice": "S4",
+      "defects_total": 12,
+      "ruff_diagnostics": 4,
+      "claims_scored": 4,
+      "hits": {
+        "25": 2,
+        "5": 1,
+        "0": 0
+      },
+      "recall": {
+        "25": 0.1667,
+        "5": 0.0833,
+        "0": 0.0
+      },
+      "missed": {
+        "25": [
+          "d1-dislikes-truncated-by-total-budget",
+          "d2-zero-budget-drops-dislikes",
+          "d4-money-accepts-bool",
+          "d5-conversation-role-unchecked",
+          "d6-embedding-key-drops-model",
+          "d8-history-not-blocked",
+          "d9-error-reply-cached",
+          "d10-bucket-key-ignores-scope",
+          "d11-bucket-keeps-oldest",
+          "d12-output-guard-misses-api-key"
+        ],
+        "5": [
+          "d1-dislikes-truncated-by-total-budget",
+          "d2-zero-budget-drops-dislikes",
+          "d3-relevance-ranking-keeps-sorted-order",
+          "d4-money-accepts-bool",
+          "d5-conversation-role-unchecked",
+          "d6-embedding-key-drops-model",
+          "d8-history-not-blocked",
+          "d9-error-reply-cached",
+          "d10-bucket-key-ignores-scope",
+          "d11-bucket-keeps-oldest",
+          "d12-output-guard-misses-api-key"
+        ],
+        "0": [
+          "d1-dislikes-truncated-by-total-budget",
+          "d2-zero-budget-drops-dislikes",
+          "d3-relevance-ranking-keeps-sorted-order",
+          "d4-money-accepts-bool",
+          "d5-conversation-role-unchecked",
+          "d6-embedding-key-drops-model",
+          "d7-embedding-missing-silently-emptied",
+          "d8-history-not-blocked",
+          "d9-error-reply-cached",
+          "d10-bucket-key-ignores-scope",
+          "d11-bucket-keeps-oldest",
+          "d12-output-guard-misses-api-key"
+        ]
+      },
+      "rule_counts": {
+        "B905": 4
+      }
+    },
+    {
+      "slice": "S6",
+      "defects_total": 10,
+      "ruff_diagnostics": 6,
+      "claims_scored": 6,
+      "hits": {
+        "25": 1,
+        "5": 0,
+        "0": 0
+      },
+      "recall": {
+        "25": 0.1,
+        "5": 0.0,
+        "0": 0.0
+      },
+      "missed": {
+        "25": [
+          "d2-preference-unique-key-narrowed",
+          "d3-message-index-drops-turn",
+          "d4-order-line-loses-foreign-key",
+          "d5-sku-stock-version-no-default",
+          "d6-path-traversal-not-sanitized",
+          "d7-preference-dedupe-ignores-kind",
+          "d8-jsonl-append-becomes-overwrite",
+          "d9-list-turns-includes-events",
+          "d10-delete-only-removes-dislike"
+        ],
+        "5": [
+          "d1-auto-pk-loses-sqlite-variant",
+          "d2-preference-unique-key-narrowed",
+          "d3-message-index-drops-turn",
+          "d4-order-line-loses-foreign-key",
+          "d5-sku-stock-version-no-default",
+          "d6-path-traversal-not-sanitized",
+          "d7-preference-dedupe-ignores-kind",
+          "d8-jsonl-append-becomes-overwrite",
+          "d9-list-turns-includes-events",
+          "d10-delete-only-removes-dislike"
+        ],
+        "0": [
+          "d1-auto-pk-loses-sqlite-variant",
+          "d2-preference-unique-key-narrowed",
+          "d3-message-index-drops-turn",
+          "d4-order-line-loses-foreign-key",
+          "d5-sku-stock-version-no-default",
+          "d6-path-traversal-not-sanitized",
+          "d7-preference-dedupe-ignores-kind",
+          "d8-jsonl-append-becomes-overwrite",
+          "d9-list-turns-includes-events",
+          "d10-delete-only-removes-dislike"
+        ]
+      },
+      "rule_counts": {
+        "B905": 2,
+        "F401": 1,
+        "F821": 3
+      }
+    }
+  ],
+  "rule_counts": {
+    "B905": 9,
+    "F401": 2,
+    "F821": 6
+  },
+  "limitations": [
+    "ruff 是通用 linter（F/E9/B 规则），不做跨文件/跨函数语义推理，也不针对这组植入缺陷；低命中说明的是工具类别差异，不能据此宣称 Parallax 优于静态分析或优于其他工业分析器。",
+    "只覆盖 Python 合成切片的召回口径；没有测 ruff 的精确率/误报成本，也没有与 Semgrep/CodeQL 等比较。",
+    "与 Parallax 历史运行同一切片与 ground truth，但运行轮次/模型输出不同，不是同一次模型调用下的配对实验。",
+    "容差 25 行是宽松上界，0 行是严格下界；模板化缺陷与合成语料限制了外部效度。"
+  ]
+}

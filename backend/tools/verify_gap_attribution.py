@@ -29,7 +29,7 @@ from parallax.core.gap_attribution import attribute_gaps, estimate_capture
 from parallax.domain.models import Claim, SourceRef
 
 REPO = Path(__file__).resolve().parents[2]
-CORPUS = REPO / "eval" / "corpus" / "seed_java"
+DEFAULT_CORPUS = REPO / "eval" / "corpus" / "seed_java_v2"
 CLASSES = ("Account", "ReportExporter", "TokenBucket", "ConfigLoader")
 
 
@@ -168,9 +168,10 @@ def part_b() -> list[dict[str, Any]]:
     return scenarios
 
 
-def part_c() -> dict[str, Any]:
+def part_c(corpus: Path | None = None) -> dict[str, Any]:
     """真实语料形状：4 个缺陷文件 + 4 个修复版，3 个 Reader，p=0.7。"""
-    truth = json.loads((CORPUS / "ground_truth.json").read_text(encoding="utf-8"))
+    corpus = Path(corpus) if corpus is not None else DEFAULT_CORPUS
+    truth = json.loads((corpus / "ground_truth.json").read_text(encoding="utf-8"))
     defect_files = {Path(item["file"]).name: item["defect_class"] for item in truth["defects"]}
     evidence = [f"src/main/java/dev/parallax/corpus/java/{name}.java" for name in CLASSES] + [
         f"reference/{name}.java" for name in CLASSES
@@ -214,15 +215,21 @@ def part_c() -> dict[str, Any]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=None)
+    parser.add_argument("--corpus", type=Path, default=DEFAULT_CORPUS)
     args = parser.parse_args()
 
     payload = {
         "experiment": "gap-attribution",
         "date": "2026-10-22",
-        "corpus": "eval/corpus/seed_java",
+        "corpus": (
+            args.corpus.resolve().relative_to(REPO).as_posix()
+            if args.corpus.resolve().is_relative_to(REPO)
+            else str(args.corpus)
+        ),
+        "corpus_note": "seed_java_v2 是 2026-12 重建的新语料，不是旧 seed_java。",
         "part_a_estimator": part_a(),
         "part_b_attribution": part_b(),
-        "part_c_corpus": part_c(),
+        "part_c_corpus": part_c(args.corpus),
         "limitations": [
             "A/B 部分是模拟：Reader 被建模为独立同分布的伯努利采样，真实模型同源、证据难易不均，会让 Chapman 的独立性假设失效。",
             "Chapman 只在有重捕时给数；无重捕一律返回 None，因此本实验不报告「漏检 100%」这类伪精度结论。",
