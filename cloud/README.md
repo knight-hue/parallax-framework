@@ -111,8 +111,10 @@ docker compose --env-file backend/.env -f docker-compose.yml -f docker-compose.c
 
 > 镜像说明：`parallax-edge:0.1.0` / `parallax-audit-proxy:0.1.0` 由 `cloud/Dockerfile` 构建；`nacos`、`sentinel-dashboard`、
 > `zipkin` 镜像需本地自备（本仓库不拉取）。CI 已新增 `cloud-docker` job 构建两个模块并校验 cloud compose；
-> 本机 Docker Desktop 未启动，**本地未做 Docker 构建验收**（不冒充通过）。compose 云化档要求显式设置
-> `PARALLAX_GATEWAY_INTERNAL_TOKEN`、`PARALLAX_EDGE_TRUST_TOKEN`、`PARALLAX_MYSQL_ROOT_PASSWORD` 与 Nacos 认证变量，不再提供弱默认值。
+> **2026-12-20 本机 Docker 29.7.2 实际构建通过**：`parallax-edge:local`（442MB）与 `parallax-audit-proxy:local`（419MB），
+> 两者 `java -version` 正常、cloud compose `config --quiet` 通过；**未执行 compose 全栈启动**（Nacos/Sentinel/Zipkin 镜像自备）。
+> compose 云化档要求显式设置 `PARALLAX_GATEWAY_INTERNAL_TOKEN`、`PARALLAX_EDGE_TRUST_TOKEN`、`PARALLAX_MYSQL_ROOT_PASSWORD`
+> 与 Nacos 认证变量，不再提供弱默认值。
 
 ## 4. 关键环境变量
 
@@ -143,9 +145,14 @@ SSE 首块毫秒级到达、1MB 请求体透传、提交登记/回填（Feign）
 经 edge 42.59ms（**+11.73ms**，经 `/api/v1/credentials` 含一次 authorize + LB + 转发）；配置传播约 1.74 秒；
 平台实例故障切换首成功 0.64 秒 / 稳定 3.21 秒；引擎熔断恢复约 19.8 秒（open state 20s）；Zipkin 三服务 15 span。
 
+**Redis 真实故障演练（2026-12-20，`--drill-redis-outage`）**：停掉脚本自启的 Redis 后经 edge 连续 3 次
+`GET /api/v1/credentials` 均返回 200（edge 日志出现 `Redis rate limiter unavailable`），Redis 重启后恢复 200；
+证据 `eval/java-platform/spring-cloud-redis-fallback.json`（32 项检查全 PASS）。降级使用的内存令牌桶只在单实例有效，
+多实例间不共享配额，Redis 恢复后自动回到 Redis 计数。
+
 ## 6. 已知限制（与证据 limitations 一致）
 
-- 单机 localhost 短时冒烟，不构成容量/生产可用性结论；未在 Docker 内构建镜像验证；
+- 单机 localhost 短时冒烟，不构成容量/生产可用性结论；本地已构建两个云化镜像（2026-12-20），但未做 compose 全栈启动/Nacos 等自备镜像验收；
 - Nacos standalone + MySQL 持久化（非集群）；控制台登录接口在 Nacos 3 默认需初始化管理员，本环境只用其 Open API；
 - Sentinel 客户端规则以 Nacos datasource 为准；Dashboard 推送为内存态；
 - Zipkin 内存存储；Python 引擎未接入追踪（span 覆盖 edge/platform/audit-proxy 三个 Java 服务）；

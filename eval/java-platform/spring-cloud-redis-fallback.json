@@ -1,0 +1,237 @@
+{
+  "module": "spring-cloud",
+  "date": "2026-12-20",
+  "generated_at": "2026-12-20T08:46:29+00:00",
+  "duration_seconds": 611.0,
+  "versions": {
+    "boot": "3.5.16",
+    "spring_cloud": "2025.0.3",
+    "spring_cloud_alibaba": "2025.0.0.0",
+    "nacos_client": "3.0.3",
+    "nacos_server": "3.0.3",
+    "sentinel": "1.8.9",
+    "zipkin": "3.6.1",
+    "mysql": "8.4.0",
+    "redis_windows": "5.0.14.1"
+  },
+  "checks": {
+    "preflight": {
+      "status": "PASS",
+      "detail": "nacos=True mysql=True redis=True sentinel=True zipkin=True"
+    },
+    "nacos_bootstrap": {
+      "status": "PASS",
+      "detail": "published=4 failures=0"
+    },
+    "nacos_service_registry": {
+      "status": "PASS",
+      "detail": "platform=[8081, 8082] edge=[8080] audit-proxy=[8083] engine=[8000, 8001]"
+    },
+    "edge_auth_missing_token_401": {
+      "status": "PASS",
+      "detail": "status=401 body=b'{\"success\":false,\"error\":\"\\xe6\\x9c\\xaa\\xe6\\x8f\\x90\\xe4\\xbe\\x9b\\xe6\\x9c\\x89\\xe6\\x95\\x88\\xe7\\x9a\\x84\\xe8\\xae\\xbf\\xe9\\x97\\xae\\xe4\\xbb\\xa4\\xe7\\x89\\x8c\"}'"
+    },
+    "edge_auth_invalid_jwt_401": {
+      "status": "PASS",
+      "detail": "status=401"
+    },
+    "edge_auth_admin_jwt_passes": {
+      "status": "PASS",
+      "detail": "status=200 body=b'[{\"id\":\"87af3afa-c7ba-492e-8860-e0bdb30ed964\",\"name\":\"smoke-ci\",\"role\":\"ADMIN\",\"keyPrefix\":\"plx_dv5naaYo\\xe2\\x80\\xa6\",\"quota\":{\"policy\":\"default\",\"dailyRunLimit\":20,\"dai'"
+    },
+    "edge_auth_admin_creates_api_key": {
+      "status": "PASS",
+      "detail": "status=200 credentialId=795c0da2-1798-4b47-a853-46fbb988bdef body=b'{\"id\":\"795c0da2-1798-4b47-a853-46fbb988bdef\",\"name\":\"smoke-ci\",\"role\":\"ADMIN\",\"keyPrefix\":\"plx_5LfCOxA0\\xe2\\x80\\xa6\",\"apiKey\":\"plx_5LfCOxA0aElq-MNvsIQK4EpHhtvvLJThZDJdjh'"
+    },
+    "edge_auth_invalid_api_key_401": {
+      "status": "PASS",
+      "detail": "status=401"
+    },
+    "edge_auth_api_key_trust_headers": {
+      "status": "PASS",
+      "detail": "status=200 operator=smoke-ci traceId=209aa353c53e4da9 traceparent=00-6b27943fd50bd6a14704881495beca56-eec78189d26d47c2-01"
+    },
+    "trust_boundary_spoof_rejected": {
+      "status": "PASS",
+      "detail": "audit-proxy=401 platform=401"
+    },
+    "loadbalance_edge_to_platform": {
+      "status": "PASS",
+      "detail": "ports=['8082', '8081', '8082', '8081', '8082', '8081', '8082', '8081', '8082', '8081', '8082', '8081', '8082', '8081', '8082', '8081', '8082', '8081', '8082', '8081']"
+    },
+    "loadbalance_audit_proxy_to_engine": {
+      "status": "PASS",
+      "detail": "instances=['B', 'A', 'B', 'A', 'B', 'A', 'B', 'A', 'B', 'A', 'B', 'A', 'B', 'A', 'B', 'A', 'B', 'A', 'B', 'A']"
+    },
+    "loadbalance_feign_platform_to_engine": {
+      "status": "PASS",
+      "detail": "instances=['A', 'B', 'A', 'B', 'A', 'B', 'A', 'B', 'A', 'B', 'A', 'B', 'A', 'B', 'A', 'B', 'A', 'B', 'A', 'B']"
+    },
+    "nacos_config_hot_refresh": {
+      "status": "PASS",
+      "detail": "platform_label=platform-v2 edge_label=edge-v2 elapsed_ms=2637.6"
+    },
+    "sentinel_gateway_flow_control": {
+      "status": "PASS",
+      "detail": "{\"load_wait_seconds\": 1.05, \"burst_allowed\": 4, \"burst_blocked\": 6, \"recovered_after_rule_clear\": true}"
+    },
+    "gateway_redis_rate_limit": {
+      "status": "PASS",
+      "detail": "codes=[202, 202, 202, 202, 202, 429, 429, 429] passed=5 rate_limiter_429=3"
+    },
+    "sse_streaming_not_buffered": {
+      "status": "PASS",
+      "detail": "first_chunk_s=0.0011607999913394451 second_chunk_s=0.9896201999945333 last-event-id=12 traceparent=00-6b27944e7f2cd94970e24a55754b28de-e105806df9ed98bf-01"
+    },
+    "large_body_1mb_passthrough": {
+      "status": "PASS",
+      "detail": "status=202 sent=1048614 echoed_len=1048614 run_id=stub-a-999e29c4-4"
+    },
+    "submission_register_and_attach": {
+      "status": "PASS",
+      "detail": "runId=stub-a-999e29c4-4 credentialId=795c0da2-1798-4b47-a853-46fbb988bdef status=queued traceId=08b6178ce79b48e4"
+    },
+    "zipkin_tracing_three_services": {
+      "status": "PASS",
+      "detail": "{\"services\": [\"parallax-audit-proxy\", \"parallax-edge\", \"parallax-platform\"], \"sample_trace\": {\"traceId\": \"6b27944fd64d026920931ca622c6ac42\", \"services\": [\"parallax-audit-proxy\", \"parallax-edge\", \"parallax-platform\"], \"span_count\": 15, \"duration_us\": 660586}}"
+    },
+    "failover_kill_one_platform": {
+      "status": "PASS",
+      "detail": "first_success_s=0.88 stable_s=3.05 failed_probes=1"
+    },
+    "circuit_breaker_audit_proxy_down": {
+      "status": "PASS",
+      "detail": "{\"requests_until_fallback\": 2, \"first_fallback_seconds\": 0.8, \"fallback_json\": \"平台服务暂时不可用（熔断保护中），请稍后重试\", \"recovery_seconds\": 1.59}"
+    },
+    "circuit_breaker_recovery": {
+      "status": "PASS",
+      "detail": "recovered=True"
+    },
+    "audit_proxy_engine_circuit_breaker": {
+      "status": "PASS",
+      "detail": "{\"requests_until_engine_fallback\": 5, \"recovery_seconds\": 24.35}"
+    },
+    "audit_proxy_engine_recovery": {
+      "status": "PASS",
+      "detail": "recovered=True"
+    },
+    "platform_outage_authorize_fails_closed": {
+      "status": "PASS",
+      "detail": "status=503 body={\"success\":false,\"error\":\"平台服务暂时不可用，请稍后重试\"}"
+    },
+    "platform_outage_recovery": {
+      "status": "PASS",
+      "detail": "recovered=True"
+    },
+    "nacos_mysql_persistence_restart": {
+      "status": "PASS",
+      "detail": "config_status=200 config_present=True services_reregistered=True"
+    },
+    "standalone_profile_still_works": {
+      "status": "PASS",
+      "detail": "无 cloud profile 启动成功且内置代理转发 /health 正常"
+    },
+    "sentinel_dashboard_reachable": {
+      "status": "PASS",
+      "detail": "status=200"
+    },
+    "zipkin_ui_reachable": {
+      "status": "PASS",
+      "detail": "status=200"
+    },
+    "redis_outage_fallback": {
+      "status": "PASS",
+      "detail": "pre_status=200 redis_down=True statuses=[200, 200, 200] latency_ms=[855.6, 361.4, 368.0] fallback_logged=True recovered_status=200"
+    }
+  },
+  "measurements": {
+    "config_propagation_ms": {
+      "value": 2637.6,
+      "note": "Nacos 发布 → 2 个平台实例与 edge 均生效的耗时（单机 localhost）"
+    },
+    "sentinel_flow": {
+      "load_wait_seconds": 1.05,
+      "burst_allowed": 4,
+      "burst_blocked": 6,
+      "recovered_after_rule_clear": true
+    },
+    "redis_rate_limiter": {
+      "burst_requests": 8,
+      "allowed": 5,
+      "blocked": 3
+    },
+    "tracing": {
+      "traceId": "6b27944fd64d026920931ca622c6ac42",
+      "services": [
+        "parallax-audit-proxy",
+        "parallax-edge",
+        "parallax-platform"
+      ],
+      "span_count": 15,
+      "duration_us": 660586
+    },
+    "gateway_overhead": {
+      "direct_platform_p50_ms": 22.64,
+      "direct_platform_p95_ms": 43.41,
+      "via_edge_p50_ms": 47.61,
+      "via_edge_p95_ms": 61.14,
+      "samples_each": 60,
+      "note": "单机 localhost 顺序请求；经 edge 路径含一次平台 authorize 调用 + 负载均衡 + 转发",
+      "p50_delta_ms": 24.97
+    },
+    "failover": {
+      "first_success_seconds": 0.88,
+      "stable_seconds": 3.05,
+      "failed_probes": 1,
+      "note": "杀掉 8081 后经 edge 轮询，直到连续 10 次只命中 8082；单机短时"
+    },
+    "circuit_breaker": {
+      "requests_until_fallback": 2,
+      "first_fallback_seconds": 0.8,
+      "fallback_json": "平台服务暂时不可用（熔断保护中），请稍后重试",
+      "recovery_seconds": 1.59
+    },
+    "engine_circuit_breaker": {
+      "requests_until_engine_fallback": 5,
+      "recovery_seconds": 24.35
+    },
+    "redis_outage_fallback": {
+      "redis_stopped": true,
+      "statuses_while_down": [
+        200,
+        200,
+        200
+      ],
+      "latency_ms_while_down": [
+        855.6,
+        361.4,
+        368.0
+      ],
+      "fallback_logged": true,
+      "recovered_status": 200,
+      "note": "脚本停止自己启动的 Redis 后的 edge /api/v1/credentials 探测；内存令牌桶仅单实例、不跨实例共享"
+    }
+  },
+  "verified_behaviors": [
+    "Nacos 注册中心：parallax-platform×2 / parallax-edge / parallax-audit-proxy / parallax-engine×2 实例登记与发现",
+    "边缘网关统一鉴权（一次 authorize：API Key/JWT/角色/配额/限流/touch 在平台集中判定），信任令牌 fail-closed 下传主体",
+    "Spring Cloud LoadBalancer：edge→两实例平台、audit-proxy→两实例引擎轮询；OpenFeign（feign-micrometer）元数据与提交登记",
+    "Nacos 配置热更新（@RefreshScope）：改配置不重启，平台与边缘网关的运行标签更新",
+    "Sentinel 网关流控（gw-flow 来自 Nacos datasource）：超限返回 429 JSON；Redis RequestRateLimiter 按调用方限额",
+    "Spring Cloud CircuitBreaker(Resilience4j) 路由级熔断兜底；audit-proxy 出站调用 Resilience4j 熔断",
+    "Micrometer Tracing(Brave)→Zipkin：edge/platform/audit-proxy 三个服务的 span 与 traceparent 贯通",
+    "SSE 增量到达（不缓冲）、1MB 请求体透传、审计提交登记/回填（Feign）",
+    "默认独立档（无 cloud profile）仍可单进程启动"
+  ],
+  "limitations": [
+    "单机 localhost 短时冒烟，不构成容量、并发或生产可用性结论。",
+    "Nacos 为 standalone 单机 + MySQL 持久化（nacos_config 库），未搭建 Nacos 集群。",
+    "Sentinel 规则以 Nacos datasource 为准；Dashboard 只用于观测与临时调规则（推送为内存态）。",
+    "Zipkin 使用内存存储，未接生产采集/告警/持久化；Python 引擎（桩或真实）未接入追踪，span 仅覆盖三个 Java 服务。",
+    "平台实例使用真实 MySQL 8.4（默认 127.0.0.1:3307 的 parallax 库，可由 --mysql-url 覆盖）；引擎默认使用桩（stub_engine.py），仅 --python 时额外启动真实引擎验证注册。",
+    "冒烟把平台业务限流桶昂贵容量临时调大（PARALLAX_RATELIMIT_EXPENSIVE_CAPACITY=100），避免测试本身的批量 POST 触发业务限流；默认值仍为 10。",
+    "Seata 未进入主事务链路（引用 labs/seata 既有 2.6.0 AT/TCC 验收）；Spring Cloud Bus 评估后未引入（与 Nacos 配置推送重复）。",
+    "独立档保留平台内置代理、云化档由 audit-proxy 承担转发：代理逻辑两份实现为有意取舍，契约由测试矩阵约束。",
+    "Docker 镜像未在本环境构建验证（compose 仅做配置校验）。"
+  ]
+}

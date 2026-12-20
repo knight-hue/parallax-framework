@@ -451,6 +451,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--skip-nacos-restart", action="store_true")
     parser.add_argument("--allow-skip-redis", action="store_true")
+    parser.add_argument(
+        "--drill-redis-outage",
+        action="store_true",
+        help="在所有常规检查后停掉脚本自己启动的 Redis，验证 edge 内存桶降级与恢复（默认关闭）",
+    )
     parser.add_argument("--build", action="store_true", help="启动前先 mvn -o package")
     args = parser.parse_args(argv)
 
@@ -477,6 +482,26 @@ def main(argv: list[str] | None = None) -> int:
     edge_proc: Managed | None = None
     stub_procs: list[Managed] = []
     real_engine: Managed | None = None
+    owned_redis: Managed | None = None
+
+    def start_redis() -> Managed:
+        redis_cwd = Path(args.redis_server).parent
+        conf = redis_cwd / "redis-local.conf"
+        if not conf.is_file():
+            conf.write_text(
+                'bind 127.0.0.1\nport 6379\nsave ""\nappendonly no\n',
+                encoding="utf-8",
+            )
+        return Managed(
+            "redis",
+            subprocess.Popen(
+                [args.redis_server, "redis-local.conf"],
+                cwd=redis_cwd,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            ),
+            log_dir / "redis.log",
+        )
 
     def write_report() -> None:
         out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -573,25 +598,8 @@ def main(argv: list[str] | None = None) -> int:
         if not tcp_open(6379):
             if args.redis_server and Path(args.redis_server).is_file():
                 log("启动本地 Redis ...")
-                redis_cwd = Path(args.redis_server).parent
-                conf = redis_cwd / "redis-local.conf"
-                if not conf.is_file():
-                    conf.write_text(
-                        'bind 127.0.0.1\nport 6379\nsave ""\nappendonly no\n',
-                        encoding="utf-8",
-                    )
-                managed.append(
-                    Managed(
-                        "redis",
-                        subprocess.Popen(
-                            [args.redis_server, "redis-local.conf"],
-                            cwd=redis_cwd,
-                            stdout=subprocess.DEVNULL,
-                            stderr=subprocess.DEVNULL,
-                        ),
-                        log_dir / "redis.log",
-                    )
-                )
+                owned_redis = start_redis()
+                managed.append(owned_redis)
                 wait_port(6379, 15, "Redis")
             else:
                 raise RuntimeError("Redis 127.0.0.1:6379 未启动且找不到 redis-server")
@@ -1716,6 +1724,72 @@ def main(argv: list[str] | None = None) -> int:
         if tcp_open(9411):
             s_zip, _, _ = http("GET", f"{ZIPKIN_ADDR}/zipkin/")
             report.check("zipkin_ui_reachable", s_zip in (200, 302), f"status={s_zip}")
+
+        # ---------------- 可选：Redis 真实故障演练（默认关闭）----------------
+        if args.drill_redis_outage:
+            if owned_redis is None:
+                report.not_run(
+                    "redis_outage_fallback",
+                    "6379 为外部 Redis 进程（非脚本启动），拒绝停止外部服务",
+                )
+            else:
+                pre_status, _, _, _ = http_json(
+                    "GET", f"{edge}/api/v1/credentials", headers=admin_headers, timeout=5
+                )
+                redis_down = False
+                statuses: list[int] = []
+                latencies_ms: list[float] = []
+                fallback_logged = False
+                recovered_status = 0
+                if pre_status == 200:
+                    owned_redis.stop()
+                    deadline = time.monotonic() + 10
+                    while time.monotonic() < deadline and tcp_open(6379):
+                        time.sleep(0.2)
+                    redis_down = not tcp_open(6379)
+                    for _ in range(3):
+                        started = time.perf_counter()
+                        status, _, _, _ = http_json(
+                            "GET",
+                            f"{edge}/api/v1/credentials",
+                            headers=admin_headers,
+                            timeout=10,
+                        )
+                        latencies_ms.append(round((time.perf_counter() - started) * 1000, 1))
+                        statuses.append(status)
+                    time.sleep(0.2)
+                    edge_log = log_dir / "edge.log"
+                    if edge_log.is_file():
+                        fallback_logged = "Redis rate limiter unavailable" in edge_log.read_text(
+                            encoding="utf-8", errors="replace"
+                        )
+                    owned_redis = start_redis()
+                    managed.append(owned_redis)
+                    wait_port(6379, 15, "Redis(restart)")
+                    recovered_status, _, _, _ = http_json(
+                        "GET", f"{edge}/api/v1/credentials", headers=admin_headers, timeout=5
+                    )
+                ok = (
+                    pre_status == 200
+                    and redis_down
+                    and statuses == [200, 200, 200]
+                    and fallback_logged
+                    and recovered_status == 200
+                )
+                detail = (
+                    f"pre_status={pre_status} redis_down={redis_down} statuses={statuses} "
+                    f"latency_ms={latencies_ms} fallback_logged={fallback_logged} "
+                    f"recovered_status={recovered_status}"
+                )
+                report.check("redis_outage_fallback", ok, detail)
+                report.measurements["redis_outage_fallback"] = {
+                    "redis_stopped": redis_down,
+                    "statuses_while_down": statuses,
+                    "latency_ms_while_down": latencies_ms,
+                    "fallback_logged": fallback_logged,
+                    "recovered_status": recovered_status,
+                    "note": "脚本停止自己启动的 Redis 后的 edge /api/v1/credentials 探测；内存令牌桶仅单实例、不跨实例共享",
+                }
 
         # 清理临时配置
         run_bootstrap(empty_rules=True)

@@ -16,9 +16,10 @@
 - 代理一致性：新增共享合同 `contracts/proxy-contract.json` 与双端契约测试；统一 runtime 异常为 503；SSE 污染头断言补齐；
   edge Redis 限流加 `ResilientRedisRateLimiter`（Redis 故障/超时退回进程内令牌桶并记录降级次数）。
 - CI/审计：新增 `cloud/tools/mutation_audit.py`（2 个云化变异）与 `cloud-mutation` job；新增 `cloud-docker` job
-  构建 edge/audit-proxy 镜像并校验 cloud compose；本机 Docker Desktop 未启动，未本地构建镜像（不冒充通过）。
+  构建 edge/audit-proxy 镜像并校验 cloud compose；2026-12-20 本机 Docker 29.7.2 实际构建通过（`parallax-edge:local` 442MB / `parallax-audit-proxy:local` 419MB，`java -version` 正常、compose config 通过；未执行 compose 全栈启动）。
 - 文档/测试：README 增最小可演示路径与仓库导航，`.env.example` 默认模型改 `deepseek-chat` 并说明 `allow_remote`；
   `cloud/tools/mutation_audit.py --offline` 2/2 killed；2026-12-20 用新脚本复跑云化冒烟 31/31 PASS（配置传播约 1.74s、网关开销 p50 +11.73ms、故障切换稳定约 3.21s）；
+  新增 `--drill-redis-outage` 并完成真实停机演练：32 项中的 `redis_outage_fallback` PASS（原 31 项仍全 PASS，共 32 项 PASS，停 Redis 后 edge 3 次请求均 200 且日志出现降级，重启恢复），证据 `spring-cloud-redis-fallback.json`；
   移除残留参赛/构建清单 §4 导出说明；gateway 141、cloud 36（edge 19 + audit-proxy 17）测试通过。
 
 ### 2026-12-20 评测补短板（离线补证 + 小规模真实模型对照）

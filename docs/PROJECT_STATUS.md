@@ -21,8 +21,7 @@ edge；含三处负载均衡交替、配置热更新（12-19 约 0.7s；2026-12-
 登记回填、Zipkin 三服务 15 span、杀掉实例约 3s 稳定切换、audit-proxy 下线熔断兜底、引擎全下线熔断约 20s 恢复、
 平台下线 fail-closed 503、Nacos 重启后配置仍在且实例自动重连、独立档裸启动仍可用），证据写入
 `eval/java-platform/spring-cloud.json`。限制：单机短时非容量结论；Nacos 非集群；Zipkin 内存存储；Python 引擎
-未接追踪（默认用引擎桩，`--python` 可加起真实引擎验证注册）；Docker 镜像未在本环境构建（compose 仅三组合配置
-校验通过）；未引入 Spring Cloud Bus（与 Nacos 配置推送重复），Seata 仍不进主链路。
+未接追踪（默认用引擎桩，`--python` 可加起真实引擎验证注册）；Docker 镜像 2026-12-19 未构建（2026-12-20 已本地构建两个镜像，未做 compose 全栈启动）；未引入 Spring Cloud Bus（与 Nacos 配置推送重复），Seata 仍不进主链路。
 
 2026-12-20 评测补短板增量（全部离线优先；真实模型小规模补充）：
 
@@ -41,7 +40,7 @@ edge；含三处负载均衡交替、配置热更新（12-19 约 0.7s；2026-12-
 - 2026-12-20 P0/P1 整改：`verify_spring_cloud.py` 移除本机绝对路径并支持 Windows/Unix 工具定位（`PARALLAX_TOOLS_DIR`/`PARALLAX_NACOS_HOME` 等）；
   `docker-compose.cloud.yml`/`production.yml` 强制显式令牌并支持 `*_PREVIOUS` 双令牌轮换；内部端点不再经公开 edge 路由暴露；
   共享合同 `contracts/proxy-contract.json` + 双端契约测试；`/health`/`/ready` GET 放行；edge Redis 限流增加内存桶降级；
-  新增 `cloud/tools/mutation_audit.py` 与 CI `cloud-mutation`、`cloud-docker` job；gateway 141、cloud 36 测试通过；Docker 本机未启动，未做本地镜像构建验收。
+  新增 `cloud/tools/mutation_audit.py` 与 CI `cloud-mutation`、`cloud-docker` job；gateway 141、cloud 36 测试通过；2026-12-20 Docker 本地构建 edge/audit-proxy 两镜像通过（未做 compose 全栈启动）；Redis 真实停机降级演练 32 项 PASS（`spring-cloud-redis-fallback.json`）。
 
 ## 新目标待完成范围
 
