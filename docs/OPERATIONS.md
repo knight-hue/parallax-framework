@@ -24,6 +24,8 @@
 
 **密钥优先级**：`PARALLAX_LLM_API_KEY` 优先，没填时才回退到 `OPENAI_API_KEY`。两个都填时以 PARALLAX 为准，避免把旧供应商的密钥发到新端点。
 
+**模型出口闸门（2026-12-20 起）**：`PARALLAX_LLM_EGRESS` 默认 `local_only`，只允许回环地址（`localhost` / `127.0.0.1` / `::1`）上的本地模型端点；调用 DeepSeek 等远程端点必须显式设置 `PARALLAX_LLM_EGRESS=allow_remote`（例如 `PARALLAX_LLM_EGRESS=allow_remote .venv\Scripts\python.exe tools\verify_blind_arbitration_llm.py --repeats 2`），`deny` 一律拒绝。闸门在 `OpenAICompatClient` 创建前检查 `base_url`，错误消息不含密钥；它只控制“请求发到哪个端点”，不做内容脱敏/DLP。
+
 **推理型模型的输出预算**：DeepSeek 的 flash 系列会先写 `reasoning_content` 再写 `content`。`max_tokens` 太小会导致 `content` 为空——客户端会把这种情形报成 `LLMError` 并提示需要更大的 `max_tokens`，而不是把它当成 schema 校验失败去重试。
 
 不联网构建：Python 使用已有 `.venv`；前端执行已有 `node_modules` 中的 lint、typecheck、build；网关执行 `mvn -o verify`。禁止用 `npm ci`、pip 安装或 Docker build 来冒充离线验证。

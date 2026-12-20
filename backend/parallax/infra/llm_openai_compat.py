@@ -28,7 +28,7 @@ from typing import Any
 import httpx
 from pydantic import BaseModel, ValidationError
 
-from parallax.config import Settings
+from parallax.config import Settings, check_llm_egress
 from parallax.domain.errors import (
     ConfigurationError,
     LLMError,
@@ -62,6 +62,7 @@ class OpenAICompatClient:
                 "未配置模型 API Key（PARALLAX_LLM_API_KEY 或 OPENAI_API_KEY）。"
                 "若只是跑单测/对照实验，请使用 FakeLLMClient。"
             )
+        check_llm_egress(settings.llm_base_url, settings.llm_egress_policy)
         self.settings = settings
         self.usage = usage or UsageStats()
         self.profile = resolve_profile(settings)

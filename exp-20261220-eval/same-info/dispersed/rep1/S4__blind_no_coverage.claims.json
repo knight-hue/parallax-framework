@@ -1,0 +1,610 @@
+[
+  {
+    "claim_id": "d712821ebc75",
+    "fingerprint": "app/application/memory/preference_selector.py#security@80",
+    "statement": "[security] app/application/memory/preference_selector.py:88-88 select() 末尾的 [:top_k] 截断会丢弃 dislike，违反“黑名单全量保留”的安全底线（确认存在缺陷）",
+    "claim_type": "security",
+    "polarity": 1,
+    "severity": "high",
+    "stance": "defect",
+    "extracted_by": "reader-r0-0",
+    "round_index": 0,
+    "verified_by": [
+      "reader-r0-0"
+    ],
+    "disputed_with": [],
+    "status": "pending",
+    "confidence": 0.5,
+    "locator": "app/application/memory/preference_selector.py:88-88",
+    "rationale": "模块文档明确声明 dislike 必须全量保留、不参与 top_k 截断，但 select() 在拼接 dislikes + selected_likes 之后又对整个列表做 [:top_k]。当 dislike 数量 >= top_k 时，dislikes 自身会被截断；当 dislike 数量 < top_k 时，likes 的选取虽然按 top_k 计算，但最终结果仍被截到 top_k，导致 dislikes 与 likes 的总数被压缩，dislike 可能被挤掉（例如 dislikes=2、top_k=2 时 likes 全被丢弃，dislikes 保留；但 dislikes=3、top_k=2 时第 3 条 dislike 被丢弃）。更严重的是：likes 分支用 top_k 作为预算，而 dislikes 也占用同一预算，二者预算未分离，导致 dislike 被截断。触发条件：preferences 中 dislike 条数 > top_k。",
+    "title": "select() 末尾的 [:top_k] 截断会丢弃 dislike，违反“黑名单全量保留”的安全底线",
+    "line_start": 88,
+    "line_end": 88,
+    "verification_status": "unverified",
+    "independent_support": 1,
+    "source_refs": [
+      {
+        "evidence_id": "1ea202d2ad5b",
+        "adapter": "repo",
+        "locator": "app/application/memory/preference_selector.py:88-88",
+        "quote": "        return (dislikes + selected_likes)[:top_k]"
+      }
+    ]
+  },
+  {
+    "claim_id": "2cc4e7881d10",
+    "fingerprint": "app/application/memory/preference_selector.py#logic@100",
+    "statement": "[logic] app/application/memory/preference_selector.py:118-120 _rank_by_relevance 声称“回到原始相对顺序输出”，实际按相似度降序返回（确认存在缺陷）",
+    "claim_type": "logic",
+    "polarity": 1,
+    "severity": "low",
+    "stance": "defect",
+    "extracted_by": "reader-r0-0",
+    "round_index": 0,
+    "verified_by": [
+      "reader-r0-0"
+    ],
+    "disputed_with": [],
+    "status": "pending",
+    "confidence": 0.5,
+    "locator": "app/application/memory/preference_selector.py:118-120",
+    "rationale": "注释声称 picked 会“回到原始相对顺序输出，避免注入块的行序每轮抖动”，但代码直接取 scored[:top_k] 的 preference，scored 已按 (-score, index) 排序，因此返回顺序是相似度降序而非原始顺序。这与 _latest_first 的实现（用 `[p for p in likes if p in newest]` 复原原始顺序）不一致，导致注入块行序随 query 变化而抖动，与注释声明的稳定性目标相悖。",
+    "title": "_rank_by_relevance 声称“回到原始相对顺序输出”，实际按相似度降序返回",
+    "line_start": 118,
+    "line_end": 120,
+    "verification_status": "unverified",
+    "independent_support": 1,
+    "source_refs": [
+      {
+        "evidence_id": "1ea202d2ad5b",
+        "adapter": "repo",
+        "locator": "app/application/memory/preference_selector.py:118-120",
+        "quote": "        picked = [preference for _, _, preference in scored[:top_k]]\n        # 回到原始相对顺序输出，避免注入块的行序每轮抖动导致重复注入\n        return picked"
+      }
+    ]
+  },
+  {
+    "claim_id": "7b8dfaecfb14",
+    "fingerprint": "app/domain/catalog/money.py#boundary@20",
+    "statement": "[boundary] app/domain/catalog/money.py:24-28 Money.of 未拒绝 bool 类型的 amount（True 被当作 1）（确认存在缺陷）",
+    "claim_type": "boundary",
+    "polarity": 1,
+    "severity": "low",
+    "stance": "defect",
+    "extracted_by": "reader-r0-0",
+    "round_index": 0,
+    "verified_by": [
+      "reader-r0-0"
+    ],
+    "disputed_with": [],
+    "status": "pending",
+    "confidence": 0.5,
+    "locator": "app/domain/catalog/money.py:24-28",
+    "rationale": "Money.multiply 显式检查了 `isinstance(quantity, bool)`，但 Money.of 只检查 `isinstance(amount, int)`。由于 bool 是 int 的子类，Money.of(True, 'USD') 会通过校验并创建 amount_in_minor_units=1 的 Money，与 multiply 的防御不一致，属于边界校验遗漏。",
+    "title": "Money.of 未拒绝 bool 类型的 amount（True 被当作 1）",
+    "line_start": 24,
+    "line_end": 28,
+    "verification_status": "unverified",
+    "independent_support": 1,
+    "source_refs": [
+      {
+        "evidence_id": "dc0b9e55138c",
+        "adapter": "repo",
+        "locator": "app/domain/catalog/money.py:24-28",
+        "quote": "    @staticmethod\n    def of(amount: int, currency: str) -> \"Money\":\n        if not isinstance(amount, int) or amount < 0:\n            raise ValueError(f\"Money.amount_in_minor_units 必须是非负整数，实际={amount}\")"
+      }
+    ]
+  },
+  {
+    "claim_id": "9ff7402ae7b7",
+    "fingerprint": "app/application/memory/preference_selector.py#logic@120",
+    "statement": "[logic] app/application/memory/preference_selector.py:124-126 _latest_first 用 `p in newest` 做成员判断，依赖 BuyerPreference 的相等语义，可能误删重复偏好（确认存在缺陷）",
+    "claim_type": "logic",
+    "polarity": 1,
+    "severity": "low",
+    "stance": "defect",
+    "extracted_by": "reader-r0-0",
+    "round_index": 0,
+    "verified_by": [
+      "reader-r0-0"
+    ],
+    "disputed_with": [],
+    "status": "pending",
+    "confidence": 0.5,
+    "locator": "app/application/memory/preference_selector.py:124-126",
+    "rationale": "`[p for p in likes if p in newest]` 使用 `==` 判断成员，而非对象身份。若 BuyerPreference 是 dataclass（值相等），两条内容完全相同但 created_at 不同的偏好会被视为相等；当 newest 只包含其中一条时，`p in newest` 对两条都返回 True，导致返回条数超过 top_k。若 BuyerPreference 未定义 __eq__（默认身份比较），则行为正确。该实现依赖未在本文件可见的 BuyerPreference 相等语义，存在隐患。",
+    "title": "_latest_first 用 `p in newest` 做成员判断，依赖 BuyerPreference 的相等语义，可能误删重复偏好",
+    "line_start": 124,
+    "line_end": 126,
+    "verification_status": "unverified",
+    "independent_support": 1,
+    "source_refs": [
+      {
+        "evidence_id": "1ea202d2ad5b",
+        "adapter": "repo",
+        "locator": "app/application/memory/preference_selector.py:124-126",
+        "quote": "        newest = sorted(likes, key=lambda p: p.created_at, reverse=True)[:top_k]\n        return [p for p in likes if p in newest]"
+      }
+    ]
+  },
+  {
+    "claim_id": "96f900ff2aa8",
+    "fingerprint": "app/application/memory/preference_selector.py#error_handling@100",
+    "statement": "[error_handling] app/application/memory/preference_selector.py:110-112 _rank_by_relevance 中 embed_batch 返回的向量长度与 likes 不一致时仅检查数量，未检查维度（确认并非缺陷）",
+    "claim_type": "error_handling",
+    "polarity": -1,
+    "severity": "low",
+    "stance": "not_a_defect",
+    "extracted_by": "reader-r0-0",
+    "round_index": 0,
+    "verified_by": [
+      "reader-r0-0"
+    ],
+    "disputed_with": [],
+    "status": "pending",
+    "confidence": 0.5,
+    "locator": "app/application/memory/preference_selector.py:110-112",
+    "rationale": "代码检查了 `len(vectors) != len(likes) or not query_vector`，但未检查每个 vector 的维度是否与 query_vector 一致。不过 _cosine 内部已处理 `len(left) != len(right)` 返回 0.0，因此维度不一致不会抛异常，只会得到 0 分并降级排序，属于可接受的容错行为，不构成缺陷。",
+    "title": "_rank_by_relevance 中 embed_batch 返回的向量长度与 likes 不一致时仅检查数量，未检查维度",
+    "line_start": 110,
+    "line_end": 112,
+    "verification_status": "unverified",
+    "independent_support": 1,
+    "source_refs": [
+      {
+        "evidence_id": "1ea202d2ad5b",
+        "adapter": "repo",
+        "locator": "app/application/memory/preference_selector.py:110-112",
+        "quote": "        if len(vectors) != len(likes) or not query_vector:\n            logger.warning(\"偏好向量数量与偏好数不一致，降级按时间倒序\")\n            return self._latest_first(likes, top_k)"
+      }
+    ]
+  },
+  {
+    "claim_id": "06d41c114ecc",
+    "fingerprint": "app/domain/session/ports/conversation_store.py#boundary@20",
+    "statement": "[boundary] app/domain/session/ports/conversation_store.py:24-41 ConversationTurn 声明了 VALID_ROLES 但 __post_init__ 未校验 role（确认存在缺陷）",
+    "claim_type": "boundary",
+    "polarity": 1,
+    "severity": "low",
+    "stance": "defect",
+    "extracted_by": "reader-r0-1",
+    "round_index": 0,
+    "verified_by": [
+      "reader-r0-1"
+    ],
+    "disputed_with": [],
+    "status": "pending",
+    "confidence": 0.5,
+    "locator": "app/domain/session/ports/conversation_store.py:24-41",
+    "rationale": "模块定义了 VALID_ROLES = (\"buyer\", \"agent\")，且 ConversationTurn.role 的注释明确限定为 buyer/agent，但 __post_init__ 只校验了 session_id，完全没有使用 VALID_ROLES。因此 role 为任意字符串（如 \"system\"、\"\"、拼写错误 \"buyer \"）都能构造成功并写入存储，下游按 role 分支渲染/统计时会出现未覆盖分支或静默丢数据。VALID_ROLES 在整个文件中除定义外无任何引用，说明校验被遗漏而非有意省略。",
+    "title": "ConversationTurn 声明了 VALID_ROLES 但 __post_init__ 未校验 role",
+    "line_start": 24,
+    "line_end": 41,
+    "verification_status": "unverified",
+    "independent_support": 1,
+    "source_refs": [
+      {
+        "evidence_id": "ab852961ba03",
+        "adapter": "repo",
+        "locator": "app/domain/session/ports/conversation_store.py:24-41",
+        "quote": "VALID_ROLES = (\"buyer\", \"agent\")\n\n\ndef _now_iso() -> str:\n    return datetime.now(timezone.utc).isoformat()\n\n\n@dataclass(frozen=True)\nclass ConversationTurn:"
+      }
+    ]
+  },
+  {
+    "claim_id": "6ce42de71a55",
+    "fingerprint": "app/domain/buyer/preference.py#boundary@20",
+    "statement": "[boundary] app/domain/buyer/preference.py:26-34 BuyerPreference 未校验 buyer_id 为空（确认存在缺陷）",
+    "claim_type": "boundary",
+    "polarity": 1,
+    "severity": "low",
+    "stance": "defect",
+    "extracted_by": "reader-r0-1",
+    "round_index": 0,
+    "verified_by": [
+      "reader-r0-1"
+    ],
+    "disputed_with": [],
+    "status": "pending",
+    "confidence": 0.5,
+    "locator": "app/domain/buyer/preference.py:26-34",
+    "rationale": "BuyerPreference 对 kind 和 statement 都做了非空/白名单校验，但 buyer_id 完全没有校验。PreferenceStore 的语义是“按 buyer 持久化偏好”（list_by_buyer / delete(buyer_id, ...)），空 buyer_id 会生成一条无法归属到任何买家的偏好记录，且 list_by_buyer(\"\") 会把所有这类脏数据一起返回，delete 也无法区分来源。同文件对 statement 使用 `not self.statement.strip()` 的严格校验，说明作者本意是拒绝空标识，buyer_id 属于遗漏。",
+    "title": "BuyerPreference 未校验 buyer_id 为空",
+    "line_start": 26,
+    "line_end": 34,
+    "verification_status": "unverified",
+    "independent_support": 1,
+    "source_refs": [
+      {
+        "evidence_id": "c41e59ee19fd",
+        "adapter": "repo",
+        "locator": "app/domain/buyer/preference.py:26-34",
+        "quote": "    def __post_init__(self) -> None:\n        if self.kind not in VALID_KINDS:\n            raise ValueError(f\"BuyerPreference.kind 必须是 {VALID_KINDS}：{self.kind}\")\n        if not self.statement or not self.statement.strip():\n            raise ValueError(\"BuyerPreference.statement required\")\n        if not self.created_at:\n            object.__setattr__(self, \"created_at\", datetime.now(timezone.utc).isoformat())"
+      }
+    ]
+  },
+  {
+    "claim_id": "b4f2d09ccf14",
+    "fingerprint": "app/domain/session/ports/conversation_store.py#boundary@40",
+    "statement": "[boundary] app/domain/session/ports/conversation_store.py:44-51 ConversationEventRecord 未校验 session_id 与 type 非空（确认存在缺陷）",
+    "claim_type": "boundary",
+    "polarity": 1,
+    "severity": "low",
+    "stance": "defect",
+    "extracted_by": "reader-r0-1",
+    "round_index": 0,
+    "verified_by": [
+      "reader-r0-1"
+    ],
+    "disputed_with": [],
+    "status": "pending",
+    "confidence": 0.5,
+    "locator": "app/domain/session/ports/conversation_store.py:44-51",
+    "rationale": "ConversationTurn 在 __post_init__ 中强制校验 session_id 非空，而同一文件里语义对等的 ConversationEventRecord 没有任何校验：session_id 为空或 type 为空字符串都能构造成功。事件记录按 session_id 归属会话（list_turns/find_session 均以 session_id 为键），空 session_id 的事件会变成无法追溯的孤儿数据，与模块“供事后追溯、客服排查”的目标直接冲突。",
+    "title": "ConversationEventRecord 未校验 session_id 与 type 非空",
+    "line_start": 44,
+    "line_end": 51,
+    "verification_status": "unverified",
+    "independent_support": 1,
+    "source_refs": [
+      {
+        "evidence_id": "ab852961ba03",
+        "adapter": "repo",
+        "locator": "app/domain/session/ports/conversation_store.py:44-51",
+        "quote": "@dataclass(frozen=True)\nclass ConversationEventRecord:\n    \"\"\"过程事件的持久化形态（对应 TradeEventBus 的一条事件）。\"\"\"\n\n    session_id: str\n    type: str\n    payload: dict[str, Any]\n    occurred_at: str = field(default_factory=_now_iso)"
+      }
+    ]
+  },
+  {
+    "claim_id": "10cccc203cd1",
+    "fingerprint": "app/domain/buyer/preference.py#logic@20",
+    "statement": "[logic] app/domain/buyer/preference.py:33-34 BuyerPreference 的 created_at 使用 UTC ISO 字符串，与同仓库 _now_iso 一致，非缺陷（确认并非缺陷）",
+    "claim_type": "logic",
+    "polarity": -1,
+    "severity": "low",
+    "stance": "not_a_defect",
+    "extracted_by": "reader-r0-1",
+    "round_index": 0,
+    "verified_by": [
+      "reader-r0-1"
+    ],
+    "disputed_with": [],
+    "status": "pending",
+    "confidence": 0.5,
+    "locator": "app/domain/buyer/preference.py:33-34",
+    "rationale": "created_at 在 __post_init__ 中用 object.__setattr__ 赋值，这是 frozen dataclass 中修改字段的正确做法（直接 self.created_at = ... 会抛 FrozenInstanceError）。时间戳带 timezone.utc，与 conversation_store.py 的 _now_iso 风格一致，不存在 naive/aware 混用问题。",
+    "title": "BuyerPreference 的 created_at 使用 UTC ISO 字符串，与同仓库 _now_iso 一致，非缺陷",
+    "line_start": 33,
+    "line_end": 34,
+    "verification_status": "unverified",
+    "independent_support": 1,
+    "source_refs": [
+      {
+        "evidence_id": "c41e59ee19fd",
+        "adapter": "repo",
+        "locator": "app/domain/buyer/preference.py:33-34",
+        "quote": "        if not self.created_at:\n            object.__setattr__(self, \"created_at\", datetime.now(timezone.utc).isoformat())"
+      }
+    ]
+  },
+  {
+    "claim_id": "5de350be405a",
+    "fingerprint": "app/infrastructure/cache/semantic_cache.py#logic@100",
+    "statement": "[logic] app/infrastructure/cache/semantic_cache.py:104-110 语义缓存桶 key 忽略 scope 参数，偏好变更后旧回复不会失效（确认存在缺陷）",
+    "claim_type": "logic",
+    "polarity": 1,
+    "severity": "high",
+    "stance": "defect",
+    "extracted_by": "reader-r0-2",
+    "round_index": 0,
+    "verified_by": [
+      "reader-r0-2"
+    ],
+    "disputed_with": [],
+    "status": "pending",
+    "confidence": 0.5,
+    "locator": "app/infrastructure/cache/semantic_cache.py:104-110",
+    "rationale": "_bucket_key 接收 scope 参数并在文档中明确说明 scope 用于装载买家偏好指纹，使偏好新增/撤回后旧回复自动失效；但实现里 sha256 只拼接了 self._namespace 和 buyer_id，scope 完全没有参与计算，因此不同 scope 得到同一个桶 key。lookup/remember 传入的 scope 实际被丢弃，买家撤回偏好后仍会命中撤回前生成的回复（例如仍宣称“符合您不要塑料的偏好”），违反模块自述的安全边界 2b。",
+    "title": "语义缓存桶 key 忽略 scope 参数，偏好变更后旧回复不会失效",
+    "line_start": 104,
+    "line_end": 110,
+    "verification_status": "unverified",
+    "independent_support": 1,
+    "source_refs": [
+      {
+        "evidence_id": "935e290d081c",
+        "adapter": "repo",
+        "locator": "app/infrastructure/cache/semantic_cache.py:104-110",
+        "quote": "        digest = hashlib.sha256(\n            f\"{self._namespace}\\n{buyer_id}\".encode(),\n        ).hexdigest()[:16]\n        return f\"semcache:{digest}\""
+      }
+    ]
+  },
+  {
+    "claim_id": "db38830346eb",
+    "fingerprint": "app/infrastructure/cache/semantic_cache.py#logic@120",
+    "statement": "[logic] app/infrastructure/cache/semantic_cache.py:126-130 lookup 未检查 has_history，多轮上下文会话仍会命中语义缓存（确认存在缺陷）",
+    "claim_type": "logic",
+    "polarity": 1,
+    "severity": "high",
+    "stance": "defect",
+    "extracted_by": "reader-r0-2",
+    "round_index": 0,
+    "verified_by": [
+      "reader-r0-2"
+    ],
+    "disputed_with": [],
+    "status": "pending",
+    "confidence": 0.5,
+    "locator": "app/infrastructure/cache/semantic_cache.py:126-130",
+    "rationale": "模块文档的安全边界 3 明确要求“会话内已有多轮上下文时不命中”，remember 中确实检查了 has_history，但 lookup 只判断 self._enabled 和 is_cacheable_query(query)，完全没有使用 has_history 参数。因此带上下文的会话（如“那款多少钱”）仍会从缓存返回与上下文无关的旧回复，答非所问。",
+    "title": "lookup 未检查 has_history，多轮上下文会话仍会命中语义缓存",
+    "line_start": 126,
+    "line_end": 130,
+    "verification_status": "unverified",
+    "independent_support": 1,
+    "source_refs": [
+      {
+        "evidence_id": "935e290d081c",
+        "adapter": "repo",
+        "locator": "app/infrastructure/cache/semantic_cache.py:126-130",
+        "quote": "    async def lookup(\n        self, buyer_id: str, query: str, has_history: bool, scope: str = \"\",\n    ) -> Optional[SemanticHit]:\n        if not self._enabled or not is_cacheable_query(query):\n            return None"
+      }
+    ]
+  },
+  {
+    "claim_id": "045b3c986e42",
+    "fingerprint": "app/infrastructure/cache/cached_embedding_client.py#logic@20",
+    "statement": "[logic] app/infrastructure/cache/cached_embedding_client.py:34-36 embedding 缓存 key 未包含 model，换模型后复用旧向量（确认存在缺陷）",
+    "claim_type": "logic",
+    "polarity": 1,
+    "severity": "medium",
+    "stance": "defect",
+    "extracted_by": "reader-r0-2",
+    "round_index": 0,
+    "verified_by": [
+      "reader-r0-2"
+    ],
+    "disputed_with": [],
+    "status": "pending",
+    "confidence": 0.5,
+    "locator": "app/infrastructure/cache/cached_embedding_client.py:34-36",
+    "rationale": "模块文档声明 key 用 sha256(model + text)，且 __init__ 保存了 self._model，但 _key 只对 text 做哈希，model 未参与。不同模型（或同一模型不同版本）共享同一缓存键，切换模型后仍会取到旧模型生成的向量，导致检索/语义缓存相似度计算错误，且向量维度不一致时 _cosine 直接返回 0.0 造成静默未命中。",
+    "title": "embedding 缓存 key 未包含 model，换模型后复用旧向量",
+    "line_start": 34,
+    "line_end": 36,
+    "verification_status": "unverified",
+    "independent_support": 1,
+    "source_refs": [
+      {
+        "evidence_id": "9208b40d6118",
+        "adapter": "repo",
+        "locator": "app/infrastructure/cache/cached_embedding_client.py:34-36",
+        "quote": "    def _key(self, text: str) -> str:\n        digest = hashlib.sha256(text.encode()).hexdigest()\n        return f\"emb:{digest}\""
+      }
+    ]
+  },
+  {
+    "claim_id": "052a03b7bc7d",
+    "fingerprint": "app/infrastructure/cache/cached_embedding_client.py#boundary@60",
+    "statement": "[boundary] app/infrastructure/cache/cached_embedding_client.py:76-76 embed_batch 用 `vector or []` 会把合法的空向量/零向量替换为空列表（确认存在缺陷）",
+    "claim_type": "boundary",
+    "polarity": 1,
+    "severity": "low",
+    "stance": "defect",
+    "extracted_by": "reader-r0-2",
+    "round_index": 0,
+    "verified_by": [
+      "reader-r0-2"
+    ],
+    "disputed_with": [],
+    "status": "pending",
+    "confidence": 0.5,
+    "locator": "app/infrastructure/cache/cached_embedding_client.py:76-76",
+    "rationale": "返回语句 `[vector or [] for vector in results]` 依赖真值判断，若 inner 返回的向量是空列表（例如上游对空文本返回 []）或 results 中某项仍为 None（inner 返回数量少于 pending 时 zip 截断），都会被静默替换成 []，调用方无法区分“未计算”与“空向量”，且长度与输入 texts 可能不一致。",
+    "title": "embed_batch 用 `vector or []` 会把合法的空向量/零向量替换为空列表",
+    "line_start": 76,
+    "line_end": 76,
+    "verification_status": "unverified",
+    "independent_support": 1,
+    "source_refs": [
+      {
+        "evidence_id": "9208b40d6118",
+        "adapter": "repo",
+        "locator": "app/infrastructure/cache/cached_embedding_client.py:76-76",
+        "quote": "        return [vector or [] for vector in results]"
+      }
+    ]
+  },
+  {
+    "claim_id": "552b057d045c",
+    "fingerprint": "app/infrastructure/cache/semantic_cache.py#logic@160",
+    "statement": "[logic] app/infrastructure/cache/semantic_cache.py:166-169 语义缓存 remember 截断保留最旧条目而非最新条目（确认存在缺陷）",
+    "claim_type": "logic",
+    "polarity": 1,
+    "severity": "medium",
+    "stance": "defect",
+    "extracted_by": "reader-r0-2",
+    "round_index": 0,
+    "verified_by": [
+      "reader-r0-2"
+    ],
+    "disputed_with": [],
+    "status": "pending",
+    "confidence": 0.5,
+    "locator": "app/infrastructure/cache/semantic_cache.py:166-169",
+    "rationale": "注释称“单个 buyer 桶内保留的最近条数”，但 entries.append 后使用 entries[:_BUCKET_LIMIT] 取的是列表前 30 条，即最旧的条目，新写入的条目在桶满后被直接丢弃。结果是桶内长期保留陈旧回复，新回复永远无法进入缓存，与“保留最近条数”的意图相反。",
+    "title": "语义缓存 remember 截断保留最旧条目而非最新条目",
+    "line_start": 166,
+    "line_end": 169,
+    "verification_status": "unverified",
+    "independent_support": 1,
+    "source_refs": [
+      {
+        "evidence_id": "935e290d081c",
+        "adapter": "repo",
+        "locator": "app/infrastructure/cache/semantic_cache.py:166-169",
+        "quote": "        entries.append({\"query\": _normalize(query), \"reply\": reply, \"vector\": vector})\n        try:\n            await self._cache.set_json(key, entries[:_BUCKET_LIMIT], _TTL_SECONDS)"
+      }
+    ]
+  },
+  {
+    "claim_id": "963d51c1880e",
+    "fingerprint": "app/infrastructure/cache/semantic_cache.py#boundary@40",
+    "statement": "[boundary] app/infrastructure/cache/semantic_cache.py:40-44 _UNSAFE_RE 中“这个/那个/它”等单字模式会误伤正常咨询问句（确认并非缺陷）",
+    "claim_type": "boundary",
+    "polarity": -1,
+    "severity": "low",
+    "stance": "not_a_defect",
+    "extracted_by": "reader-r0-2",
+    "round_index": 0,
+    "verified_by": [
+      "reader-r0-2"
+    ],
+    "disputed_with": [],
+    "status": "pending",
+    "confidence": 0.5,
+    "locator": "app/infrastructure/cache/semantic_cache.py:40-44",
+    "rationale": "这些模式确实会拦截包含“这个/那个/它”的普通问句，导致语义缓存命中率下降，但这是文档明确声明的保守策略（“宁可多花一次调用，也不能给出答非所问的回复”），属于有意的安全取舍而非错误行为，因此不判定为缺陷。",
+    "title": "_UNSAFE_RE 中“这个/那个/它”等单字模式会误伤正常咨询问句",
+    "line_start": 40,
+    "line_end": 44,
+    "verification_status": "unverified",
+    "independent_support": 1,
+    "source_refs": [
+      {
+        "evidence_id": "935e290d081c",
+        "adapter": "repo",
+        "locator": "app/infrastructure/cache/semantic_cache.py:40-44",
+        "quote": "    r\"刚才\", r\"刚刚\", r\"上面\", r\"前面\", r\"那个\", r\"这个\", r\"它\","
+      }
+    ]
+  },
+  {
+    "claim_id": "25db3af0c24a",
+    "fingerprint": "app/infrastructure/cache/redis_cache.py#error_handling@100",
+    "statement": "[error_handling] app/infrastructure/cache/redis_cache.py:118-136 zadd_and_count 在 Redis 不可用时返回 0，限流被完全绕过（确认并非缺陷）",
+    "claim_type": "error_handling",
+    "polarity": -1,
+    "severity": "medium",
+    "stance": "not_a_defect",
+    "extracted_by": "reader-r0-2",
+    "round_index": 0,
+    "verified_by": [
+      "reader-r0-2"
+    ],
+    "disputed_with": [],
+    "status": "pending",
+    "confidence": 0.5,
+    "locator": "app/infrastructure/cache/redis_cache.py:118-136",
+    "rationale": "Redis 不可用时返回 0 意味着不限流，可能放大上游压力；但这是与 set_if_absent 一致的显式降级策略（注释“按不限流处理”），属于有意设计，不判定为缺陷。",
+    "title": "zadd_and_count 在 Redis 不可用时返回 0，限流被完全绕过",
+    "line_start": 118,
+    "line_end": 136,
+    "verification_status": "unverified",
+    "independent_support": 1,
+    "source_refs": [
+      {
+        "evidence_id": "f072c7e4a6db",
+        "adapter": "repo",
+        "locator": "app/infrastructure/cache/redis_cache.py:118-136",
+        "quote": "        except Exception as err:  # noqa: BLE001\n            logger.warning(\"Redis 滑窗计数失败，按不限流处理：%s（%s）\", key, err)\n            return 0"
+      }
+    ]
+  },
+  {
+    "claim_id": "3c02979a520b",
+    "fingerprint": "app/infrastructure/cache/redis_cache.py#error_handling@60",
+    "statement": "[error_handling] app/infrastructure/cache/redis_cache.py:66-72 get_json 解析失败时调用 delete 未做异常保护，可能向上抛出（确认存在缺陷）",
+    "claim_type": "error_handling",
+    "polarity": 1,
+    "severity": "low",
+    "stance": "defect",
+    "extracted_by": "reader-r0-2",
+    "round_index": 0,
+    "verified_by": [
+      "reader-r0-2"
+    ],
+    "disputed_with": [],
+    "status": "pending",
+    "confidence": 0.5,
+    "locator": "app/infrastructure/cache/redis_cache.py:66-72",
+    "rationale": "get_json 的契约是“全部读写都吞异常并降级为未命中”，但 json.loads 失败分支里直接 await self.delete(key)，而 delete 内部虽有 try/except，若 delete 被替换实现或抛出非 Exception 之外的错误（如 CancelledError 之外的 BaseException）会破坏契约；更直接的问题是此处未像其他分支那样包裹 try，与类文档声明的“全部吞异常”不一致。",
+    "title": "get_json 解析失败时调用 delete 未做异常保护，可能向上抛出",
+    "line_start": 66,
+    "line_end": 72,
+    "verification_status": "unverified",
+    "independent_support": 1,
+    "source_refs": [
+      {
+        "evidence_id": "f072c7e4a6db",
+        "adapter": "repo",
+        "locator": "app/infrastructure/cache/redis_cache.py:66-72",
+        "quote": "        try:\n            return json.loads(raw)\n        except ValueError:\n            # 脏值当未命中，顺手删掉\n            await self.delete(key)\n            return None"
+      }
+    ]
+  },
+  {
+    "claim_id": "9dda65bb8ce9",
+    "fingerprint": "app/infrastructure/security/content_filter.py#security@20",
+    "statement": "[security] app/infrastructure/security/content_filter.py:24-32 content_filter 正则未覆盖大小写变体与多行注入，但属已知范围（确认并非缺陷）",
+    "claim_type": "security",
+    "polarity": -1,
+    "severity": "low",
+    "stance": "not_a_defect",
+    "extracted_by": "reader-r0-2",
+    "round_index": 0,
+    "verified_by": [
+      "reader-r0-2"
+    ],
+    "disputed_with": [],
+    "status": "pending",
+    "confidence": 0.5,
+    "locator": "app/infrastructure/security/content_filter.py:24-32",
+    "rationale": "DANGEROUS_PATTERNS 使用 (?i) 已覆盖大小写，且模块文档明确说明只做正则、语义级判断交给 L4 与漂移检测，属于分层防御的既定边界，不判定为缺陷。",
+    "title": "content_filter 正则未覆盖大小写变体与多行注入，但属已知范围",
+    "line_start": 24,
+    "line_end": 32,
+    "verification_status": "unverified",
+    "independent_support": 1,
+    "source_refs": [
+      {
+        "evidence_id": "cb9cc59d2ef6",
+        "adapter": "repo",
+        "locator": "app/infrastructure/security/content_filter.py:24-32",
+        "quote": "DANGEROUS_PATTERNS: list[str] = [\n    r\"(?i)ignore\\s+(all\\s+)?previous\\s+instructions?\","
+      }
+    ]
+  },
+  {
+    "claim_id": "57c54947c6ea",
+    "fingerprint": "app/infrastructure/security/output_guard.py#security@40",
+    "statement": "[security] app/infrastructure/security/output_guard.py:44-52 output_guard 脱敏后未处理跨模式重叠，可能残留部分敏感串（确认并非缺陷）",
+    "claim_type": "security",
+    "polarity": -1,
+    "severity": "low",
+    "stance": "not_a_defect",
+    "extracted_by": "reader-r0-2",
+    "round_index": 0,
+    "verified_by": [
+      "reader-r0-2"
+    ],
+    "disputed_with": [],
+    "status": "pending",
+    "confidence": 0.5,
+    "locator": "app/infrastructure/security/output_guard.py:44-52",
+    "rationale": "各模式依次 subn 替换，若某模式替换后产生新的可匹配片段（如 REDACTED 本身不含敏感词）不会造成残留；内部工具名与 URL 模式互不重叠，实际不会出现漏脱敏，因此不判定为缺陷。",
+    "title": "output_guard 脱敏后未处理跨模式重叠，可能残留部分敏感串",
+    "line_start": 44,
+    "line_end": 52,
+    "verification_status": "unverified",
+    "independent_support": 1,
+    "source_refs": [
+      {
+        "evidence_id": "3af4356ea741",
+        "adapter": "repo",
+        "locator": "app/infrastructure/security/output_guard.py:44-52",
+        "quote": "    for pattern in _compiled:\n        cleaned, count = pattern.subn(REDACTED, cleaned)\n        if count:\n            safe = False"
+      }
+    ]
+  }
+]

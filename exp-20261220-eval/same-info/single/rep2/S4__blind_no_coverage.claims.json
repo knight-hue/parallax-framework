@@ -1,0 +1,518 @@
+[
+  {
+    "claim_id": "d13cca11a22e",
+    "fingerprint": "app/application/memory/preference_selector.py#logic@80",
+    "statement": "[logic] app/application/memory/preference_selector.py:88-100 select() 用 [:top_k] 截断，导致 dislike 被 top_k 裁掉，违背“黑名单全量保留”的安全底线（确认存在缺陷）",
+    "claim_type": "logic",
+    "polarity": 1,
+    "severity": "high",
+    "stance": "defect",
+    "extracted_by": "reader-r0-0",
+    "round_index": 0,
+    "verified_by": [
+      "reader-r0-0"
+    ],
+    "disputed_with": [],
+    "status": "pending",
+    "confidence": 0.5,
+    "locator": "app/application/memory/preference_selector.py:88-100",
+    "rationale": "模块文档明确声明 dislike 必须全量保留、不参与 top_k 截断，但 select() 最后返回 (dislikes + selected_likes)[:top_k]。当 dislike 数量 >= top_k 时，切片会把部分 dislike 丢掉；当 dislike 数量 < top_k 时，likes 的预算被压缩到 top_k - len(dislikes)，而 _rank_by_relevance/_latest_first 仍按 top_k 取，随后又被切片截断，导致选出的 like 数量与排序结果不一致（例如 top_k=3、dislikes=2 时，likes 按 top_k=3 排序后只保留第 1 条，可能丢掉本应保留的次优项，且排序结果被静默截断）。最严重的是黑名单被裁：query 与“不要塑料材质”相似度低时，该 dislike 会被 [:top_k] 丢弃，正是文档所述的安全事故。",
+    "title": "select() 用 [:top_k] 截断，导致 dislike 被 top_k 裁掉，违背“黑名单全量保留”的安全底线",
+    "line_start": 88,
+    "line_end": 100,
+    "verification_status": "unverified",
+    "independent_support": 1,
+    "source_refs": [
+      {
+        "evidence_id": "1ea202d2ad5b",
+        "adapter": "repo",
+        "locator": "app/application/memory/preference_selector.py:88-100",
+        "quote": "        if len(likes) <= top_k:\n            selected_likes = likes\n        elif self._relevance_enabled:\n            selected_likes = await self._rank_by_relevance(likes, query, top_k)\n        else:\n            selected_likes = self._latest_first(likes, top_k)\n\n        return (dislikes + selected_likes)[:top_k]"
+      }
+    ]
+  },
+  {
+    "claim_id": "00a55ddcb0cc",
+    "fingerprint": "app/application/memory/preference_selector.py#logic@100",
+    "statement": "[logic] app/application/memory/preference_selector.py:118-126 _rank_by_relevance 注释声称“回到原始相对顺序输出”，实际按相关性降序返回，注释与行为不符（确认并非缺陷）",
+    "claim_type": "logic",
+    "polarity": -1,
+    "severity": "low",
+    "stance": "not_a_defect",
+    "extracted_by": "reader-r0-0",
+    "round_index": 0,
+    "verified_by": [
+      "reader-r0-0"
+    ],
+    "disputed_with": [],
+    "status": "pending",
+    "confidence": 0.5,
+    "locator": "app/application/memory/preference_selector.py:118-126",
+    "rationale": "注释写“回到原始相对顺序输出”，但代码 picked = [preference for _, _, preference in scored[:top_k]] 直接按 (-score, index) 排序后的顺序返回，并未恢复原始顺序。不过 select() 的 docstring 只承诺“dislike 在前、like 在后”的稳定顺序，且排序键含 index 保证同分稳定，因此输出仍是确定性的，不构成功能性缺陷；仅注释误导。",
+    "title": "_rank_by_relevance 注释声称“回到原始相对顺序输出”，实际按相关性降序返回，注释与行为不符",
+    "line_start": 118,
+    "line_end": 126,
+    "verification_status": "unverified",
+    "independent_support": 1,
+    "source_refs": [
+      {
+        "evidence_id": "1ea202d2ad5b",
+        "adapter": "repo",
+        "locator": "app/application/memory/preference_selector.py:118-126",
+        "quote": "        scored.sort(key=lambda item: (-item[0], item[1]))\n        picked = [preference for _, _, preference in scored[:top_k]]\n        # 回到原始相对顺序输出，避免注入块的行序每轮抖动导致重复注入\n        return picked"
+      }
+    ]
+  },
+  {
+    "claim_id": "2e5486b806b8",
+    "fingerprint": "app/application/memory/preference_selector.py#logic@120",
+    "statement": "[logic] app/application/memory/preference_selector.py:128-132 _latest_first 用 `p in newest` 做成员判断，依赖 BuyerPreference 的相等语义，可能误删/重复（确认并非缺陷）",
+    "claim_type": "logic",
+    "polarity": -1,
+    "severity": "low",
+    "stance": "not_a_defect",
+    "extracted_by": "reader-r0-0",
+    "round_index": 0,
+    "verified_by": [
+      "reader-r0-0"
+    ],
+    "disputed_with": [],
+    "status": "pending",
+    "confidence": 0.5,
+    "locator": "app/application/memory/preference_selector.py:128-132",
+    "rationale": "`[p for p in likes if p in newest]` 使用 == 比较。若 BuyerPreference 是 dataclass（默认按字段相等），两条字段完全相同的偏好会被同时保留，导致返回条数超过 top_k；若其 __eq__ 被自定义为按 id 比较则安全。由于 BuyerPreference 定义不在本次可审查文件范围内，无法确认其相等语义，故不作为确认缺陷上报，仅记录风险。",
+    "title": "_latest_first 用 `p in newest` 做成员判断，依赖 BuyerPreference 的相等语义，可能误删/重复",
+    "line_start": 128,
+    "line_end": 132,
+    "verification_status": "unverified",
+    "independent_support": 1,
+    "source_refs": [
+      {
+        "evidence_id": "1ea202d2ad5b",
+        "adapter": "repo",
+        "locator": "app/application/memory/preference_selector.py:128-132",
+        "quote": "        newest = sorted(likes, key=lambda p: p.created_at, reverse=True)[:top_k]\n        return [p for p in likes if p in newest]"
+      }
+    ]
+  },
+  {
+    "claim_id": "c80fa5a22920",
+    "fingerprint": "app/infrastructure/security/output_guard.py#security@40",
+    "statement": "[security] app/infrastructure/security/output_guard.py:44-50 SENSITIVE_PATTERNS 中内部工具名正则未做 re.IGNORECASE，大小写变体可绕过脱敏（确认并非缺陷）",
+    "claim_type": "security",
+    "polarity": -1,
+    "severity": "low",
+    "stance": "not_a_defect",
+    "extracted_by": "reader-r0-0",
+    "round_index": 0,
+    "verified_by": [
+      "reader-r0-0"
+    ],
+    "disputed_with": [],
+    "status": "pending",
+    "confidence": 0.5,
+    "locator": "app/infrastructure/security/output_guard.py:44-50",
+    "rationale": "工具名模式 `\\b(?:product_search_tool|...)\\b` 区分大小写，模型输出 `Product_Search_Tool` 或 `PRODUCT_SEARCH_TOOL` 时不会命中。但该模式针对的是模型复述内部工具名这一低危泄露，且工具名本身为小写下划线形式，模型通常原样复述；同时 L4 只是兜底层，L1/L2 已限制工具暴露。属于加固建议而非确认缺陷。",
+    "title": "SENSITIVE_PATTERNS 中内部工具名正则未做 re.IGNORECASE，大小写变体可绕过脱敏",
+    "line_start": 44,
+    "line_end": 50,
+    "verification_status": "unverified",
+    "independent_support": 1,
+    "source_refs": [
+      {
+        "evidence_id": "3af4356ea741",
+        "adapter": "repo",
+        "locator": "app/infrastructure/security/output_guard.py:44-50",
+        "quote": "    # 内部工具名\n    r\"\\b(?:\" + \"|\".join(_INTERNAL_TOOLS) + r\")\\b\",\n]\n\n_compiled = [re.compile(pattern) for pattern in SENSITIVE_PATTERNS]"
+      }
+    ]
+  },
+  {
+    "claim_id": "715dd2e89ed0",
+    "fingerprint": "app/infrastructure/security/output_guard.py#boundary@40",
+    "statement": "[boundary] app/infrastructure/security/output_guard.py:55-60 audit_output 对空字符串返回 safe=True，但 None 输入会触发 TypeError（确认并非缺陷）",
+    "claim_type": "boundary",
+    "polarity": -1,
+    "severity": "low",
+    "stance": "not_a_defect",
+    "extracted_by": "reader-r0-0",
+    "round_index": 0,
+    "verified_by": [
+      "reader-r0-0"
+    ],
+    "disputed_with": [],
+    "status": "pending",
+    "confidence": 0.5,
+    "locator": "app/infrastructure/security/output_guard.py:55-60",
+    "rationale": "`if not text: return True, text` 对 None 也会返回 (True, None)，不会抛异常；后续 pattern.subn 只在非空字符串上执行。因此不存在 None 导致的崩溃，边界处理是安全的。",
+    "title": "audit_output 对空字符串返回 safe=True，但 None 输入会触发 TypeError",
+    "line_start": 55,
+    "line_end": 60,
+    "verification_status": "unverified",
+    "independent_support": 1,
+    "source_refs": [
+      {
+        "evidence_id": "3af4356ea741",
+        "adapter": "repo",
+        "locator": "app/infrastructure/security/output_guard.py:55-60",
+        "quote": "    if not text:\n        return True, text\n\n    safe = True\n    cleaned = text"
+      }
+    ]
+  },
+  {
+    "claim_id": "a1d032eea7a1",
+    "fingerprint": "app/domain/catalog/product.py#boundary@40",
+    "statement": "[boundary] app/domain/catalog/product.py:47-52 Product.searchable_text 在 highlights 为空时产生多余空格，但不影响召回语义（确认并非缺陷）",
+    "claim_type": "boundary",
+    "polarity": -1,
+    "severity": "low",
+    "stance": "not_a_defect",
+    "extracted_by": "reader-r0-0",
+    "round_index": 0,
+    "verified_by": [
+      "reader-r0-0"
+    ],
+    "disputed_with": [],
+    "status": "pending",
+    "confidence": 0.5,
+    "locator": "app/domain/catalog/product.py:47-52",
+    "rationale": "highlights 为空时 highlight_text 为 ''，join 结果末尾多一个空格。对 embedding/关键词召回无实质影响，不构成缺陷。",
+    "title": "Product.searchable_text 在 highlights 为空时产生多余空格，但不影响召回语义",
+    "line_start": 47,
+    "line_end": 52,
+    "verification_status": "unverified",
+    "independent_support": 1,
+    "source_refs": [
+      {
+        "evidence_id": "570f58fa92ef",
+        "adapter": "repo",
+        "locator": "app/domain/catalog/product.py:47-52",
+        "quote": "        highlight_text = \" \".join(f\"{h.label} {h.detail}\" for h in self.highlights)\n        return \" \".join(\n            [self.title, self.brand, self.category, self.origin_country, self.description, highlight_text],\n        )"
+      }
+    ]
+  },
+  {
+    "claim_id": "a0aa386979ff",
+    "fingerprint": "app/infrastructure/cache/cached_embedding_client.py#logic@20",
+    "statement": "[logic] app/infrastructure/cache/cached_embedding_client.py:30-32 缓存 key 未包含 model，换模型后仍复用旧向量（确认存在缺陷）",
+    "claim_type": "logic",
+    "polarity": 1,
+    "severity": "high",
+    "stance": "defect",
+    "extracted_by": "reader-r0-0",
+    "round_index": 0,
+    "verified_by": [
+      "reader-r0-0"
+    ],
+    "disputed_with": [],
+    "status": "pending",
+    "confidence": 0.5,
+    "locator": "app/infrastructure/cache/cached_embedding_client.py:30-32",
+    "rationale": "模块文档明确声明 key 应为 sha256(model + text)，且 embedding 只有在同模型同文本下才是纯函数。但 _key 只对 text 做哈希，self._model 从未参与计算。当同一 Redis 被不同模型（或模型升级）共用时，新模型会读到旧模型生成的向量，导致向量维度不匹配（检索直接失败）或语义空间不一致（召回质量静默劣化），且 TTL 长达 7 天。",
+    "title": "缓存 key 未包含 model，换模型后仍复用旧向量",
+    "line_start": 30,
+    "line_end": 32,
+    "verification_status": "unverified",
+    "independent_support": 1,
+    "source_refs": [
+      {
+        "evidence_id": "9208b40d6118",
+        "adapter": "repo",
+        "locator": "app/infrastructure/cache/cached_embedding_client.py:30-32",
+        "quote": "    def _key(self, text: str) -> str:\n        digest = hashlib.sha256(text.encode()).hexdigest()\n        return f\"emb:{digest}\""
+      }
+    ]
+  },
+  {
+    "claim_id": "a8bc8f67cadd",
+    "fingerprint": "app/infrastructure/cache/semantic_cache.py#logic@100",
+    "statement": "[logic] app/infrastructure/cache/semantic_cache.py:100-107 _bucket_key 忽略 scope，偏好指纹未进入桶 key（确认存在缺陷）",
+    "claim_type": "logic",
+    "polarity": 1,
+    "severity": "high",
+    "stance": "defect",
+    "extracted_by": "reader-r0-0",
+    "round_index": 0,
+    "verified_by": [
+      "reader-r0-0"
+    ],
+    "disputed_with": [],
+    "status": "pending",
+    "confidence": 0.5,
+    "locator": "app/infrastructure/cache/semantic_cache.py:100-107",
+    "rationale": "_bucket_key 接收 scope 参数并在文档中说明“scope 用来装载会改变回复内容的买家侧状态，目前是长期偏好指纹”，但函数体只哈希了 namespace 与 buyer_id，scope 被完全丢弃。结果是买家撤回/新增偏好后，旧回复不会自动失效，仍会命中并断言已删除的偏好，正是文档中“实测踩过”的场景。",
+    "title": "_bucket_key 忽略 scope，偏好指纹未进入桶 key",
+    "line_start": 100,
+    "line_end": 107,
+    "verification_status": "unverified",
+    "independent_support": 1,
+    "source_refs": [
+      {
+        "evidence_id": "935e290d081c",
+        "adapter": "repo",
+        "locator": "app/infrastructure/cache/semantic_cache.py:100-107",
+        "quote": "    def _bucket_key(self, buyer_id: str, scope: str = \"\") -> str:\n        digest = hashlib.sha256(\n            f\"{self._namespace}\\n{buyer_id}\".encode(),\n        ).hexdigest()[:16]\n        return f\"semcache:{digest}\""
+      }
+    ]
+  },
+  {
+    "claim_id": "5f4d5eb24608",
+    "fingerprint": "app/infrastructure/cache/cached_embedding_client.py#error_handling@60",
+    "statement": "[error_handling] app/infrastructure/cache/cached_embedding_client.py:66-70 embed_batch 用 zip 对齐 pending 与 fresh，返回数量不足时静默丢向量（确认存在缺陷）",
+    "claim_type": "error_handling",
+    "polarity": 1,
+    "severity": "medium",
+    "stance": "defect",
+    "extracted_by": "reader-r0-0",
+    "round_index": 0,
+    "verified_by": [
+      "reader-r0-0"
+    ],
+    "disputed_with": [],
+    "status": "pending",
+    "confidence": 0.5,
+    "locator": "app/infrastructure/cache/cached_embedding_client.py:66-70",
+    "rationale": "zip 会在较短序列处截断。若 inner.embed_batch 返回的向量数少于请求文本数（部分失败、去重、上游截断），缺失位置保持 None，最终被 `vector or []` 变成空列表返回给调用方，且没有任何异常或日志。调用方拿到长度正确但含空向量的列表，会在向量检索/余弦计算处产生难以定位的错误。",
+    "title": "embed_batch 用 zip 对齐 pending 与 fresh，返回数量不足时静默丢向量",
+    "line_start": 66,
+    "line_end": 70,
+    "verification_status": "unverified",
+    "independent_support": 1,
+    "source_refs": [
+      {
+        "evidence_id": "9208b40d6118",
+        "adapter": "repo",
+        "locator": "app/infrastructure/cache/cached_embedding_client.py:66-70",
+        "quote": "        if pending:\n            fresh = await self._inner.embed_batch([text for _, text in pending])\n            for (index, text), vector in zip(pending, fresh):\n                results[index] = vector\n                await self._safe_set(self._key(text), vector)"
+      }
+    ]
+  },
+  {
+    "claim_id": "7b8dfaecfb14",
+    "fingerprint": "app/domain/catalog/money.py#boundary@20",
+    "statement": "[boundary] app/domain/catalog/money.py:33-35 from_major_units 对 JPY 等零小数币种按 100 倍换算（确认存在缺陷）",
+    "claim_type": "boundary",
+    "polarity": 1,
+    "severity": "medium",
+    "stance": "defect",
+    "extracted_by": "reader-r0-0",
+    "round_index": 0,
+    "verified_by": [
+      "reader-r0-0"
+    ],
+    "disputed_with": [],
+    "status": "pending",
+    "confidence": 0.5,
+    "locator": "app/domain/catalog/money.py:33-35",
+    "rationale": "SUPPORTED_CURRENCIES 包含 JPY，而 JPY 的最小货币单位就是 1 元（无小数位）。from_major_units 与 to_major_units 一律按 100 换算，导致 1000 JPY 被存成 100000 minor units，展示为 1000.00 JPY 但内部数值与真实最小单位相差 100 倍，与任何按 ISO-4217 解析该字段的下游（支付、比价）不一致。代码注释承认这是“简化处理”，但该简化直接破坏了 Money 的核心不变量语义。",
+    "title": "from_major_units 对 JPY 等零小数币种按 100 倍换算",
+    "line_start": 33,
+    "line_end": 35,
+    "verification_status": "unverified",
+    "independent_support": 1,
+    "source_refs": [
+      {
+        "evidence_id": "dc0b9e55138c",
+        "adapter": "repo",
+        "locator": "app/domain/catalog/money.py:33-35",
+        "quote": "    @staticmethod\n    def from_major_units(major: float, currency: str) -> \"Money\":\n        # 简化处理：所有支持币种均按 100 倍换算（JPY 实际为 1，demo 暂统一）\n        return Money.of(round(major * 100), currency)"
+      }
+    ]
+  },
+  {
+    "claim_id": "05d315e1e6e0",
+    "fingerprint": "app/infrastructure/security/content_filter.py#security@40",
+    "statement": "[security] app/infrastructure/security/content_filter.py:44-52 sanitize_tool_output 的替换占位符本身可被后续模式再次匹配，且未处理大小写/空白变体（确认并非缺陷）",
+    "claim_type": "security",
+    "polarity": -1,
+    "severity": "low",
+    "stance": "not_a_defect",
+    "extracted_by": "reader-r0-0",
+    "round_index": 0,
+    "verified_by": [
+      "reader-r0-0"
+    ],
+    "disputed_with": [],
+    "status": "pending",
+    "confidence": 0.5,
+    "locator": "app/infrastructure/security/content_filter.py:44-52",
+    "rationale": "逐条 subn 替换后，占位符文本“[内容已过滤：疑似注入]”不含任何 DANGEROUS_PATTERNS 的关键词（ignore/忽略/system prompt/扮演角色等），因此不会被后续模式二次匹配，不存在替换结果被反复改写或无限膨胀的问题。模式覆盖有限（如 'ignore previous instruction' 单数、'忽略以上规则' 的变体）属于检测召回率取舍，文档已声明只做正则、语义判断交给 L4，不构成实现缺陷。",
+    "title": "sanitize_tool_output 的替换占位符本身可被后续模式再次匹配，且未处理大小写/空白变体",
+    "line_start": 44,
+    "line_end": 52,
+    "verification_status": "unverified",
+    "independent_support": 1,
+    "source_refs": [
+      {
+        "evidence_id": "cb9cc59d2ef6",
+        "adapter": "repo",
+        "locator": "app/infrastructure/security/content_filter.py:44-52",
+        "quote": "    hit = False\n    cleaned = text\n    for pattern in _compiled:\n        cleaned, count = pattern.subn(FILTERED_PLACEHOLDER, cleaned)\n        if count:\n            hit = True\n    return hit, cleaned"
+      }
+    ]
+  },
+  {
+    "claim_id": "4a27f25cff08",
+    "fingerprint": "app/infrastructure/cache/redis_cache.py#error_handling@60",
+    "statement": "[error_handling] app/infrastructure/cache/redis_cache.py:66-70 get_json 在 JSON 解析失败后调用 delete 未捕获异常，脏值路径会向上抛出（确认存在缺陷）",
+    "claim_type": "error_handling",
+    "polarity": 1,
+    "severity": "medium",
+    "stance": "defect",
+    "extracted_by": "reader-r0-0",
+    "round_index": 0,
+    "verified_by": [
+      "reader-r0-0"
+    ],
+    "disputed_with": [
+      "6af82099c3cc"
+    ],
+    "status": "disputed",
+    "confidence": 0.5,
+    "locator": "app/infrastructure/cache/redis_cache.py:66-70",
+    "rationale": "模块约定是“全部读写都吞异常并降级为未命中”，get_json 的读操作和 json.loads 都做了异常旁路，但脏值分支里的 `await self.delete(key)` 位于 try 之外。delete() 内部虽然吞掉了 delete 命令本身的异常，但 `self._client.delete(key)` 的调用本身若抛出非 Exception 之外的异常（如 asyncio.CancelledError 之外的 BaseException 不会，但更关键的是：delete 的 try 只包住 await，若 self._client 在调用时抛异常仍被吞）。需要更精确：delete() 的 try 覆盖了 await self._client.delete(key)，因此普通异常会被吞。但 get_json 的脏值分支没有 try，若 delete 内部因任何原因抛出（例如 CancelledError 传播、或 delete 被重写/替换），异常会逃逸出 get_json，违背“读失败按未命中处理”的契约。更直接的可复现缺陷是：json.loads 抛出的并非只有 ValueError，例如 raw 为超深嵌套或非 str 类型时可能抛 RecursionError/TypeError，这些不会被 `except ValueError` 捕获，直接向上抛出，破坏降级语义。",
+    "title": "get_json 在 JSON 解析失败后调用 delete 未捕获异常，脏值路径会向上抛出",
+    "line_start": 66,
+    "line_end": 70,
+    "verification_status": "unverified",
+    "independent_support": 1,
+    "source_refs": [
+      {
+        "evidence_id": "f072c7e4a6db",
+        "adapter": "repo",
+        "locator": "app/infrastructure/cache/redis_cache.py:66-70",
+        "quote": "        try:\n            return json.loads(raw)\n        except ValueError:\n            # 脏值当未命中，顺手删掉\n            await self.delete(key)\n            return None"
+      }
+    ]
+  },
+  {
+    "claim_id": "f3dfc2693a07",
+    "fingerprint": "app/infrastructure/cache/redis_cache.py#logic@80",
+    "statement": "[logic] app/infrastructure/cache/redis_cache.py:96-106 set_if_absent 在 Redis 故障时返回 True，幂等键与分布式锁退化为无保护（确认存在缺陷）",
+    "claim_type": "logic",
+    "polarity": 1,
+    "severity": "high",
+    "stance": "defect",
+    "extracted_by": "reader-r0-0",
+    "round_index": 0,
+    "verified_by": [
+      "reader-r0-0"
+    ],
+    "disputed_with": [],
+    "status": "pending",
+    "confidence": 0.5,
+    "locator": "app/infrastructure/cache/redis_cache.py:96-106",
+    "rationale": "文档明确说明该方法“用于幂等键与分布式锁”，但异常分支返回 True（视为抢到锁/首次请求）。这意味着 Redis 抖动或不可用时，所有并发请求都会同时“抢到”幂等键，重复执行本应被幂等保护的业务（如重复扣款、重复提交任务）；分布式锁同理，多个 worker 会同时进入临界区。这是把可用性优先的降级策略用在了正确性敏感的原语上，属于真实缺陷而非风格问题。",
+    "title": "set_if_absent 在 Redis 故障时返回 True，幂等键与分布式锁退化为无保护",
+    "line_start": 96,
+    "line_end": 106,
+    "verification_status": "unverified",
+    "independent_support": 1,
+    "source_refs": [
+      {
+        "evidence_id": "f072c7e4a6db",
+        "adapter": "repo",
+        "locator": "app/infrastructure/cache/redis_cache.py:96-106",
+        "quote": "        try:\n            return bool(await self._client.set(key, value, ex=ttl_seconds, nx=True))\n        except Exception as err:  # noqa: BLE001\n            logger.warning(\"Redis SETNX 失败，放行本次请求：%s（%s）\", key, err)\n            return True"
+      }
+    ]
+  },
+  {
+    "claim_id": "fe668071f5eb",
+    "fingerprint": "app/infrastructure/cache/redis_cache.py#logic@100",
+    "statement": "[logic] app/infrastructure/cache/redis_cache.py:108-126 zadd_and_count 在 Redis 故障时返回 0，限流完全失效（确认存在缺陷）",
+    "claim_type": "logic",
+    "polarity": 1,
+    "severity": "medium",
+    "stance": "defect",
+    "extracted_by": "reader-r0-0",
+    "round_index": 0,
+    "verified_by": [
+      "reader-r0-0"
+    ],
+    "disputed_with": [],
+    "status": "pending",
+    "confidence": 0.5,
+    "locator": "app/infrastructure/cache/redis_cache.py:108-126",
+    "rationale": "该方法用于跨进程限流，异常分支返回 0（窗口内计数为 0），调用方据此判断“未超限”从而放行全部请求。Redis 不可用时限流形同虚设，可能压垮下游。虽然注释称“按不限流处理”，但这是把限流这一保护性原语在故障时静默关闭，属于真实的行为缺陷（fail-open 限流）。",
+    "title": "zadd_and_count 在 Redis 故障时返回 0，限流完全失效",
+    "line_start": 108,
+    "line_end": 126,
+    "verification_status": "unverified",
+    "independent_support": 1,
+    "source_refs": [
+      {
+        "evidence_id": "f072c7e4a6db",
+        "adapter": "repo",
+        "locator": "app/infrastructure/cache/redis_cache.py:108-126",
+        "quote": "        except Exception as err:  # noqa: BLE001\n            logger.warning(\"Redis 滑窗计数失败，按不限流处理：%s（%s）\", key, err)\n            return 0"
+      }
+    ]
+  },
+  {
+    "claim_id": "3f78682620a3",
+    "fingerprint": "app/infrastructure/cache/redis_cache.py#boundary@100",
+    "statement": "[boundary] app/infrastructure/cache/redis_cache.py:115-122 zadd_and_count 的 pipeline 结果索引依赖命令顺序，但 zremrangebyscore 与 zadd 的返回值未被校验（确认并非缺陷）",
+    "claim_type": "boundary",
+    "polarity": -1,
+    "severity": "low",
+    "stance": "not_a_defect",
+    "extracted_by": "reader-r0-0",
+    "round_index": 0,
+    "verified_by": [
+      "reader-r0-0"
+    ],
+    "disputed_with": [],
+    "status": "pending",
+    "confidence": 0.5,
+    "locator": "app/infrastructure/cache/redis_cache.py:115-122",
+    "rationale": "pipeline 中依次执行 zremrangebyscore、zadd、zcard、expire，results[2] 对应 zcard 的返回值，索引正确。transaction=True 保证原子性。此处不存在索引错位问题，属于安全实现。",
+    "title": "zadd_and_count 的 pipeline 结果索引依赖命令顺序，但 zremrangebyscore 与 zadd 的返回值未被校验",
+    "line_start": 115,
+    "line_end": 122,
+    "verification_status": "unverified",
+    "independent_support": 1,
+    "source_refs": [
+      {
+        "evidence_id": "f072c7e4a6db",
+        "adapter": "repo",
+        "locator": "app/infrastructure/cache/redis_cache.py:115-122",
+        "quote": "                pipe.zremrangebyscore(key, 0, now - window_seconds)\n                pipe.zadd(key, {member: now})\n                pipe.zcard(key)\n                pipe.expire(key, int(window_seconds) + 1)\n                results = await pipe.execute()\n            return int(results[2])"
+      }
+    ]
+  },
+  {
+    "claim_id": "6af82099c3cc",
+    "fingerprint": "app/infrastructure/cache/redis_cache.py#error_handling@60",
+    "statement": "[error_handling] app/infrastructure/cache/redis_cache.py:66-70 get_json 脏值分支的 delete 未包裹异常，可能逃逸出降级契约（确认并非缺陷）",
+    "claim_type": "error_handling",
+    "polarity": -1,
+    "severity": "low",
+    "stance": "not_a_defect",
+    "extracted_by": "reader-r0-0",
+    "round_index": 0,
+    "verified_by": [
+      "reader-r0-0"
+    ],
+    "disputed_with": [
+      "4a27f25cff08"
+    ],
+    "status": "disputed",
+    "confidence": 0.5,
+    "locator": "app/infrastructure/cache/redis_cache.py:66-70",
+    "rationale": "delete() 内部已用 try/except Exception 包裹 await self._client.delete(key)，普通 Redis 异常会被吞掉，不会从 get_json 逃逸。仅当任务被取消（CancelledError 属于 BaseException）时才会传播，而取消传播是 asyncio 的正确语义，不应被吞。因此该处不构成缺陷。",
+    "title": "get_json 脏值分支的 delete 未包裹异常，可能逃逸出降级契约",
+    "line_start": 66,
+    "line_end": 70,
+    "verification_status": "unverified",
+    "independent_support": 1,
+    "source_refs": [
+      {
+        "evidence_id": "f072c7e4a6db",
+        "adapter": "repo",
+        "locator": "app/infrastructure/cache/redis_cache.py:66-70",
+        "quote": "        except ValueError:\n            # 脏值当未命中，顺手删掉\n            await self.delete(key)\n            return None"
+      }
+    ]
+  }
+]

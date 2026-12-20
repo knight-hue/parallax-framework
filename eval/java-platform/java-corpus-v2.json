@@ -1,0 +1,28 @@
+{
+  "experiment": "java-corpus-v2-acceptance",
+  "date": "2026-12-20",
+  "corpus": "eval/corpus/seed_java_v2",
+  "corpus_version": "seed_java_v2",
+  "note": "新重建语料，不是 2026-10 旧 seed_java；不能用来复现旧 LLM 证据。",
+  "files": 9,
+  "manifest_sha256": "6bc213869fc1675bbf891a6530b03641f010c6ef4a87615d9bac28df1288ef41",
+  "planted_defects": 4,
+  "defect_classes": [
+    "atomicity",
+    "business_invariant",
+    "concurrency",
+    "error_handling"
+  ],
+  "javac": {
+    "attempted": true,
+    "compiler": "javac.EXE",
+    "files": 8,
+    "ok": true,
+    "returncode": 0,
+    "stderr_tail": ""
+  },
+  "limitations": [
+    "新语料只用于协议层确定性验收（verify_blind_arbitration.py），不是 2026-10 旧 LLM 证据的复现。",
+    "javac 验收只证明 8 个文件可独立编译；不声明语义缺陷由编译器或测试检出。"
+  ]
+}

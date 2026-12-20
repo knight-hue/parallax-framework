@@ -25,7 +25,13 @@ async def test_request_has_total_deadline_even_when_transport_never_finishes():
 
     transport = httpx.AsyncClient(transport=httpx.MockTransport(handler))
     client = OpenAICompatClient(
-        Settings(llm_api_key="test", llm_timeout_s=0.05, llm_max_retries=0), client=transport
+        Settings(
+            llm_api_key="test",
+            llm_timeout_s=0.05,
+            llm_max_retries=0,
+            llm_egress_policy="allow_remote",
+        ),
+        client=transport,
     )
     try:
         with pytest.raises(LLMError):
@@ -65,6 +71,7 @@ async def test_reasoning_model_uses_openai_compatible_fields():
             llm_model="gpt-6.1-sol",
             llm_base_url="https://api.openai.com/v1",
             llm_max_retries=0,
+            llm_egress_policy="allow_remote",
         ),
         client=httpx.AsyncClient(transport=httpx.MockTransport(handler)),
     )
@@ -87,7 +94,7 @@ async def test_json_schema_instruction_is_a_leading_system_message():
         )
 
     client = OpenAICompatClient(
-        Settings(llm_api_key="test", llm_max_retries=0),
+        Settings(llm_api_key="test", llm_max_retries=0, llm_egress_policy="allow_remote"),
         client=httpx.AsyncClient(transport=httpx.MockTransport(handler)),
     )
     result = await client.complete_json(
@@ -114,7 +121,7 @@ async def test_payment_required_is_not_retried():
         return httpx.Response(402, request=request, text="quota exhausted")
 
     client = OpenAICompatClient(
-        Settings(llm_api_key="test", llm_max_retries=3),
+        Settings(llm_api_key="test", llm_max_retries=3, llm_egress_policy="allow_remote"),
         client=httpx.AsyncClient(transport=httpx.MockTransport(handler)),
     )
     with pytest.raises(LLMError, match="402"):
@@ -152,7 +159,9 @@ async def test_empty_content_from_reasoning_model_is_reported_as_error():
         )
 
     client = OpenAICompatClient(
-        Settings(_env_file=None, llm_api_key="test", llm_max_retries=0),
+        Settings(
+            _env_file=None, llm_api_key="test", llm_max_retries=0, llm_egress_policy="allow_remote"
+        ),
         client=httpx.AsyncClient(transport=httpx.MockTransport(handler)),
     )
     with pytest.raises(LLMError) as excinfo:

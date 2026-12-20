@@ -14,6 +14,7 @@ from parallax.eval.stats import (
     holm,
     mcnemar_exact,
     pair_task,
+    paired_binary_summary,
     sign_flip_p,
     summarise,
 )
@@ -200,3 +201,27 @@ def test_collect_comparisons_reports_skips(tmp_path: Path) -> None:
     )
     assert [label for label, _ in found] == ["good"]
     assert len(skipped) == 1 and "bad" in skipped[0]
+
+
+def test_paired_binary_summary_counts_and_exact_p() -> None:
+    # 3 对改善、0 对变差、21 对都错 → 双侧精确 p = 2 * (1/2)^3 = 0.25
+    pairs = [(False, True)] * 3 + [(False, False)] * 21
+    result = paired_binary_summary(pairs)
+    assert result["n_pairs"] == 24
+    assert result["only_treatment_correct"] == 3
+    assert result["only_control_correct"] == 0
+    assert result["neither_correct"] == 21
+    assert result["mcnemar_p"] == pytest.approx(0.25)
+    assert result["significant"] is False
+    assert result["risk_difference"] == pytest.approx(0.125)
+    low, high = result["risk_difference_ci"]
+    assert low <= 0.125 <= high
+
+
+def test_paired_binary_summary_matches_repeat_level_examples() -> None:
+    # repeat0: 9/12 vs 10/12（1 对改善）→ p=1.0
+    pairs = [(False, True)] + [(True, True)] * 9 + [(False, False)] * 2
+    result = paired_binary_summary(pairs)
+    assert (result["control_correct"], result["treatment_correct"]) == (9, 10)
+    assert result["mcnemar_p"] == pytest.approx(1.0)
+    assert result["significant"] is False

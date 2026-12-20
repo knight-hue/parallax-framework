@@ -1,6 +1,6 @@
 # Parallax 项目状态
 
-更新：2026-12-19。验收依据见 [ACCEPTANCE.md](ACCEPTANCE.md)，运行方式见 [OPERATIONS.md](OPERATIONS.md)，v4 实验线见 [exp-20261029-v4/STATE.md](../exp-20261029-v4/STATE.md)。
+更新：2026-12-20。验收依据见 [ACCEPTANCE.md](ACCEPTANCE.md)，运行方式见 [OPERATIONS.md](OPERATIONS.md)，v4 实验线见 [exp-20261029-v4/STATE.md](../exp-20261029-v4/STATE.md)。
 
 最终目标已校准为：**Java 主导的智能代码审查与修复协作平台，以独立证据装配为审查引擎，平台统一使用 MySQL。** 目标与范围见 [PROJECT_GOALS.md](PROJECT_GOALS.md)，实施细节见 [JAVA_BACKEND_PLAN_V2.md](JAVA_BACKEND_PLAN_V2.md)。
 
@@ -14,7 +14,7 @@ OpenFeign 提交登记与回填/Resilience4j 引擎熔断），32 项测试通�
 `ProxyInternalController`、`EdgeTrustFilter` 信任边界、`EngineInstanceResolver`、OpenFeign 派发桥；`TraceFilter`
 用 ThreadLocal 防止 Brave 覆写 traceId；`ProxyController` SSE 改为逐块 flush），原有 116 项测试不变，新增 21 项共
 137 项通过；Python 引擎新增可选 `NacosRegistrar`（`PARALLAX_NACOS_ADDR` 为空不注册），6 项新测试，全量
-516 passed / 5 skipped，ruff 通过；`gateway/tools/mutation_audit.py --offline` 2/2 killed。
+516 passed / 5 skipped（2026-12-19 当时），ruff 通过；`gateway/tools/mutation_audit.py --offline` 2/2 killed。
 `cloud/tools/verify_spring_cloud.py` 在本机真实 MySQL 8.4（3307）+ Redis + Nacos 3.0.3（standalone + MySQL 持久化）+
 Sentinel Dashboard 1.8.9 + Zipkin 3.6.1 上完成 31 项真实多进程冒烟全部 PASS（2 平台实例 / audit-proxy / 2 引擎桩 /
 edge；含三处负载均衡交替、配置热更新约 0.7s、Sentinel 流控、Redis 限流、SSE 首块毫秒级、1MB 透传、Feign 提交
@@ -23,6 +23,24 @@ edge；含三处负载均衡交替、配置热更新约 0.7s、Sentinel 流控�
 `eval/java-platform/spring-cloud.json`。限制：单机短时非容量结论；Nacos 非集群；Zipkin 内存存储；Python 引擎
 未接追踪（默认用引擎桩，`--python` 可加起真实引擎验证注册）；Docker 镜像未在本环境构建（compose 仅三组合配置
 校验通过）；未引入 Spring Cloud Bus（与 Nacos 配置推送重复），Seata 仍不进主链路。
+
+2026-12-20 评测补短板增量（全部离线优先；真实模型小规模补充）：
+
+- 离线（¥0）：`blind-arbitration-llm-stats.json` 对旧 0.79→0.92 做配对重算——每次重复 p=1.0 / p=0.5、合并 p=0.25，**均不显著**；
+  `sensitivity-fingerprint-support.json` 对 48 个历史运行/2553 条 claim 重算桶大小（5–80）与支持阈值（1–4）敏感性
+  （桶基本平稳、阈值强敏感、全体断言召回恒 0.704）；`static-analysis-baseline.json` 用 ruff `F,E9,B` 在同一五切片给出
+  并排基线（17 诊断，3/51@25 行、1/51@5 行、0/51@0 行）；`cost-quality-frontier.json` 汇总 53 个合格历史臂的
+  task/phase 成本-质量前沿（非受控扫描）；重建 `eval/corpus/seed_java_v2/`（8 Java 文件编译通过 + 确定性规则仲裁
+  `blind-arbitration-v2.json` 方向一致；旧 seed_java 已不在仓库）；新增 `parallax/eval/sensitivity.py` 与
+  `PARALLAX_LLM_EGRESS` 模型出口闸门（默认 `local_only`，远程需显式 `allow_remote`，仅端点控制非 DLP）；
+  新增 `docs/人工基线评审协议.md` 与 `score_human_baseline.py`，`human-baseline.json` 当前为 `pending`。
+- 真实模型（DeepSeek `deepseek-chat`，用户批准预算 ≤¥30，本次 90 次调用 / 估算 ¥6.94）：Wave A S4 同证据同预算 3 重复：
+  单 Agent 0.639±0.096 vs 3 Reader 分散 0.778±0.048，配对差 +1/+2/+2，合并 McNemar p=0.2266 **不显著**；
+  Wave B 新语料 v2 三条件（可见/剥离/剥离+等长中性填充）0.792/0.792/0.708，72 调用 0 失败，两两均不显著。
+  台账 `exp-20261220-eval/LEDGER.md`。Wave C 受控预算扫描未执行（可选）。
+- 文档同步：`docs/参赛作品介绍-20261030.md`、`docs/参赛答辩要点-20261030.md`、`docs/参赛证据索引-20261030.md`、
+  `docs/完整构建清单.md`、`backend/.env.example`；Python 全量 539 passed / 5 skipped，ruff 通过，gateway 137 与
+  cloud 32 测试保持通过（本轮只在 Python 侧改动 + 文档）。
 
 ## 新目标待完成范围
 

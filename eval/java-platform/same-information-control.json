@@ -1,0 +1,232 @@
+{
+  "experiment": "same-information-control",
+  "date": "2026-12-20",
+  "design": {
+    "task": "S4",
+    "single_arm": "readers=1, equal_exposure, batch=12（单 Agent 读全 26 文件）",
+    "dispersed_arm": "readers=3, equal_exposure, batch=12（3 Reader 分散 9/9/8）",
+    "repeat": 3,
+    "same_unique_evidence": "两臂 reader_union 均应为 26（见 arms）",
+    "model_note": "模型名与批次以 metrics.json config 为准；修复前后对比需同模型同批次"
+  },
+  "arms": {
+    "single": {
+      "runs": 3,
+      "hits_per_run": [
+        9,
+        7,
+        7
+      ],
+      "planted": 12,
+      "recall_per_run": [
+        0.75,
+        0.5833,
+        0.5833
+      ],
+      "recall_mean": 0.6389,
+      "recall_sd": 0.0962,
+      "completion_tokens_per_run": [
+        6760,
+        6299,
+        6186
+      ],
+      "completion_tokens_mean": 6415.0,
+      "llm_calls_per_run": [
+        3,
+        3,
+        3
+      ],
+      "estimated_cost_cny_total": 3.0792,
+      "reader_units": [
+        {
+          "reader-r0-0": 26
+        },
+        {
+          "reader-r0-0": 26
+        },
+        {
+          "reader-r0-0": 26
+        }
+      ],
+      "reader_union": [
+        26,
+        26,
+        26
+      ],
+      "dropped_chunks": [
+        0,
+        0,
+        0
+      ],
+      "readers_failed": [
+        0,
+        0,
+        0
+      ],
+      "stop_reason": [
+        "max_rounds_reached",
+        "max_rounds_reached",
+        "max_rounds_reached"
+      ]
+    },
+    "dispersed": {
+      "runs": 3,
+      "hits_per_run": [
+        10,
+        9,
+        9
+      ],
+      "planted": 12,
+      "recall_per_run": [
+        0.8333,
+        0.75,
+        0.75
+      ],
+      "recall_mean": 0.7778,
+      "recall_sd": 0.0481,
+      "completion_tokens_per_run": [
+        6758,
+        6778,
+        6780
+      ],
+      "completion_tokens_mean": 6772.0,
+      "llm_calls_per_run": [
+        3,
+        3,
+        3
+      ],
+      "estimated_cost_cny_total": 3.2506,
+      "reader_units": [
+        {
+          "reader-r0-0": 9,
+          "reader-r0-1": 9,
+          "reader-r0-2": 8
+        },
+        {
+          "reader-r0-0": 9,
+          "reader-r0-1": 9,
+          "reader-r0-2": 8
+        },
+        {
+          "reader-r0-0": 9,
+          "reader-r0-1": 9,
+          "reader-r0-2": 8
+        }
+      ],
+      "reader_union": [
+        26,
+        26,
+        26
+      ],
+      "dropped_chunks": [
+        0,
+        0,
+        0
+      ],
+      "readers_failed": [
+        0,
+        0,
+        0
+      ],
+      "stop_reason": [
+        "max_rounds_reached",
+        "max_rounds_reached",
+        "max_rounds_reached"
+      ]
+    }
+  },
+  "paired_hit_differences_dispersed_minus_single": [
+    1,
+    2,
+    2
+  ],
+  "paired_hit_mean": 1.6667,
+  "per_repeat_defect_mcnemar": {
+    "rep1": {
+      "n_pairs": 12,
+      "both_correct": 8,
+      "only_control_correct": 1,
+      "only_treatment_correct": 2,
+      "neither_correct": 1,
+      "control_correct": 9,
+      "treatment_correct": 10,
+      "control_accuracy": 0.75,
+      "treatment_accuracy": 0.833333,
+      "risk_difference": 0.083333,
+      "risk_difference_ci": [
+        -0.166667,
+        0.333333
+      ],
+      "mcnemar_p": 1.0,
+      "alpha": 0.05,
+      "significant": false
+    },
+    "rep2": {
+      "n_pairs": 12,
+      "both_correct": 6,
+      "only_control_correct": 1,
+      "only_treatment_correct": 3,
+      "neither_correct": 2,
+      "control_correct": 7,
+      "treatment_correct": 9,
+      "control_accuracy": 0.583333,
+      "treatment_accuracy": 0.75,
+      "risk_difference": 0.166667,
+      "risk_difference_ci": [
+        -0.166667,
+        0.5
+      ],
+      "mcnemar_p": 0.625,
+      "alpha": 0.05,
+      "significant": false
+    },
+    "rep3": {
+      "n_pairs": 12,
+      "both_correct": 6,
+      "only_control_correct": 1,
+      "only_treatment_correct": 3,
+      "neither_correct": 2,
+      "control_correct": 7,
+      "treatment_correct": 9,
+      "control_accuracy": 0.583333,
+      "treatment_accuracy": 0.75,
+      "risk_difference": 0.166667,
+      "risk_difference_ci": [
+        -0.166667,
+        0.5
+      ],
+      "mcnemar_p": 0.625,
+      "alpha": 0.05,
+      "significant": false
+    }
+  },
+  "pooled_repeats_defect_mcnemar": {
+    "n_pairs": 36,
+    "both_correct": 20,
+    "only_control_correct": 3,
+    "only_treatment_correct": 8,
+    "neither_correct": 5,
+    "control_correct": 23,
+    "treatment_correct": 28,
+    "control_accuracy": 0.638889,
+    "treatment_accuracy": 0.777778,
+    "risk_difference": 0.138889,
+    "risk_difference_ci": [
+      -0.027778,
+      0.305556
+    ],
+    "mcnemar_p": 0.226562,
+    "alpha": 0.05,
+    "significant": false,
+    "warning": "同一批 12 个缺陷重复 3 次被合并，违反独立性假设，p 值偏乐观；结论以逐次重复与均值/标准差为准。"
+  },
+  "conclusion": {
+    "note": "n=3 配对重复且只有 12 个植入缺陷；若逐次 McNemar 不显著，只能写“未观察到显著差异”，不得声称多 Agent 优于单 Agent 或反之。"
+  },
+  "limitations": [
+    "只覆盖 S4 一个合成切片（12 个植入缺陷）；n=3 重复，方差估计不稳定。",
+    "召回为 25 行容差口径（与历史 score.py 对齐），未在主汇总里重算其他容差。",
+    "模型采样不完全可控；两臂调用顺序/后端调度不同可能引入噪声。",
+    "成本为输出 token 估算（¥0.16/1k 输出 token 台账基准），不是账单。"
+  ]
+}

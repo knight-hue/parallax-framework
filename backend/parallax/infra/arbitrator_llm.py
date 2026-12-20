@@ -37,6 +37,15 @@ _SYSTEM = """你是一个中立的争议仲裁者。
 
 _ARB_SCHEMA = ArbitrationVerdict
 
+_NEUTRAL_FILLER = "（陈述已遮蔽，仅据下方证据摘录判断）"
+
+
+def _neutral_padding(length: int) -> str:
+    """生成与结论文本**等长**的中性填充文本，不携带任何结论信息。"""
+    if length <= 0:
+        return ""
+    return (_NEUTRAL_FILLER * (length // len(_NEUTRAL_FILLER) + 1))[:length]
+
 
 class LLMArbitrator:
     """用模型做仲裁。
@@ -48,14 +57,28 @@ class LLMArbitrator:
 
     name = "llm"
 
-    def __init__(self, client: LLMClient, *, redact_statements: bool = False) -> None:
+    def __init__(
+        self,
+        client: LLMClient,
+        *,
+        redact_statements: bool = False,
+        pad_neutral: bool = False,
+    ) -> None:
+        if pad_neutral and not redact_statements:
+            raise ValueError("pad_neutral 只用于结论剥离条件的等长中性文本对照")
         self.client = client
         self.redact_statements = redact_statements
-        self.name = "llm-redacted" if redact_statements else "llm"
+        self.pad_neutral = pad_neutral
+        if redact_statements and pad_neutral:
+            self.name = "llm-redacted-padded"
+        elif redact_statements:
+            self.name = "llm-redacted"
+        else:
+            self.name = "llm"
 
     async def arbitrate(self, group: LedgerGroup, claims: list[Claim]) -> ClaimStatus:
         payload = "\n\n".join(
-            self._render(claim, redact=self.redact_statements)
+            self._render(claim, redact=self.redact_statements, pad_neutral=self.pad_neutral)
             for claim in claims
             if claim is not None
         )
@@ -84,7 +107,7 @@ class LLMArbitrator:
         return ClaimStatus.PENDING
 
     @staticmethod
-    def _render(claim: Claim, *, redact: bool = False) -> str:
+    def _render(claim: Claim, *, redact: bool = False, pad_neutral: bool = False) -> str:
         stance = "主张问题存在" if claim.polarity == 1 else "主张问题不存在"
         refs = "\n".join(
             f"  - [{ref.adapter}] {ref.locator}"
@@ -94,4 +117,7 @@ class LLMArbitrator:
         head = f"[{claim.extracted_by}] {stance}"
         if not redact:
             head += f"：{claim.statement}"
+        elif pad_neutral:
+            # 对照条件：保留与 visible 条件等长的文本长度，但不给结论内容。
+            head += f"：{_neutral_padding(len(claim.statement))}"
         return f"{head}\n  证据：\n{refs}"

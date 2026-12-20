@@ -527,6 +527,57 @@ def _round(value: float, digits: int = 6) -> float:
     return round(value, digits)
 
 
+def paired_binary_summary(
+    pairs: list[tuple[bool, bool]],
+    *,
+    resamples: int = 20000,
+    seed: int = 20261028,
+    alpha: float = 0.05,
+) -> dict[str, Any]:
+    """对一组 (control, treatment) 二分类配对做精确 McNemar + 自助法区间。
+
+    与 `compare` 的区别：输入不是带 `defects` 的 metrics.json，而是任意
+    「同一判据下成对的是/否结果」（例如仲裁实验里同一 (case_id, repeat) 的
+    statement_visible 与 redacted 是否判对）。重复实验是否独立由调用方决定
+    如何分组——`stats` 只负责算得对，不替调用方把重复当独立样本。
+    """
+    both = only_control = only_treatment = neither = 0
+    diffs: list[float] = []
+    for control, treatment in pairs:
+        control, treatment = bool(control), bool(treatment)
+        if control and treatment:
+            both += 1
+        elif control:
+            only_control += 1
+        elif treatment:
+            only_treatment += 1
+        else:
+            neither += 1
+        diffs.append(float(treatment) - float(control))
+    n = len(pairs)
+    p_value = mcnemar_exact(only_treatment, only_control)
+    risk_difference = sum(diffs) / n if n else 0.0
+    low, high = bootstrap_mean_ci(diffs, resamples=resamples, seed=seed, alpha=alpha)
+    control_correct = both + only_control
+    treatment_correct = both + only_treatment
+    return {
+        "n_pairs": n,
+        "both_correct": both,
+        "only_control_correct": only_control,
+        "only_treatment_correct": only_treatment,
+        "neither_correct": neither,
+        "control_correct": control_correct,
+        "treatment_correct": treatment_correct,
+        "control_accuracy": _round(control_correct / n if n else 0.0),
+        "treatment_accuracy": _round(treatment_correct / n if n else 0.0),
+        "risk_difference": _round(risk_difference),
+        "risk_difference_ci": [_round(low), _round(high)],
+        "mcnemar_p": _round(p_value),
+        "alpha": alpha,
+        "significant": p_value < alpha,
+    }
+
+
 def comparison_payload(comparison: Comparison) -> dict[str, Any]:
     return {
         "control": comparison.control,
