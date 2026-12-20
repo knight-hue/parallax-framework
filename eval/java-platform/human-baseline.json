@@ -1,9 +1,0 @@
-{
-  "experiment": "human-baseline",
-  "date": "2026-12-20",
-  "status": "pending",
-  "slice": "S4",
-  "reason": "等待外部盲审者完成 30–45 分钟评审并交回 findings JSON；未完成前不报告任何数字。",
-  "protocol": "docs/人工基线评审协议.md",
-  "ground_truth": "exp-20261029-v4/p1-subsample/S4/ground_truth.json"
-}

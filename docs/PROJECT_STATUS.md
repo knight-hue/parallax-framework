@@ -32,14 +32,12 @@ edge；含三处负载均衡交替、配置热更新约 0.7s、Sentinel 流控�
   并排基线（17 诊断，3/51@25 行、1/51@5 行、0/51@0 行）；`cost-quality-frontier.json` 汇总 53 个合格历史臂的
   task/phase 成本-质量前沿（非受控扫描）；重建 `eval/corpus/seed_java_v2/`（8 Java 文件编译通过 + 确定性规则仲裁
   `blind-arbitration-v2.json` 方向一致；旧 seed_java 已不在仓库）；新增 `parallax/eval/sensitivity.py` 与
-  `PARALLAX_LLM_EGRESS` 模型出口闸门（默认 `local_only`，远程需显式 `allow_remote`，仅端点控制非 DLP）；
-  新增 `docs/人工基线评审协议.md` 与 `score_human_baseline.py`，`human-baseline.json` 当前为 `pending`。
+  `PARALLAX_LLM_EGRESS` 模型出口闸门（默认 `local_only`，远程需显式 `allow_remote`，仅端点控制非 DLP）。
 - 真实模型（DeepSeek `deepseek-chat`，用户批准预算 ≤¥30，本次 90 次调用 / 估算 ¥6.94）：Wave A S4 同证据同预算 3 重复：
   单 Agent 0.639±0.096 vs 3 Reader 分散 0.778±0.048，配对差 +1/+2/+2，合并 McNemar p=0.2266 **不显著**；
   Wave B 新语料 v2 三条件（可见/剥离/剥离+等长中性填充）0.792/0.792/0.708，72 调用 0 失败，两两均不显著。
   台账 `exp-20261220-eval/LEDGER.md`。Wave C 受控预算扫描未执行（可选）。
-- 文档同步：`docs/参赛作品介绍-20261030.md`、`docs/参赛答辩要点-20261030.md`、`docs/参赛证据索引-20261030.md`、
-  `docs/完整构建清单.md`、`backend/.env.example`；Python 全量 539 passed / 5 skipped，ruff 通过，gateway 137 与
+- 文档同步：`docs/完整构建清单.md`、`docs/OPERATIONS.md`、`backend/.env.example`；Python 全量 537 passed / 5 skipped，ruff 通过，gateway 137 与
   cloud 32 测试保持通过（本轮只在 Python 侧改动 + 文档）。
 
 ## 新目标待完成范围

@@ -20,11 +20,10 @@
 - 重建可复现 Java 仲裁语料 `eval/corpus/seed_java_v2/`（8 Java 文件 + ground_truth + manifest，javac 编译通过；
   旧 `seed_java` 不在仓库，新语料不冒充旧证据）与 `build_java_corpus.py`、`java-corpus-v2.json`、
   `blind-arbitration-v2.json`；`verify_blind_arbitration*.py`/`verify_gap_attribution.py` 支持 `--corpus`。
-- 新增人工基线协议 `docs/人工基线评审协议.md` 与 `score_human_baseline.py`；`human-baseline.json` 为 `pending`。
 - 真实模型补充（deepseek-chat，Wave A+B 共 90 次调用 / 估算 ¥6.94，上限 ¥30，台账 `exp-20261220-eval/LEDGER.md`）：
   Wave A S4 同证据同预算 3 重复（单 Agent 0.639±0.096 vs 分散 0.778±0.048，p=0.2266 不显著）；
   Wave B 新语料三条件仲裁（可见/剥离/等长中性填充 0.792/0.792/0.708，均不显著）。
-- Python 全量测试 539 passed / 5 skipped；同步参赛材料与证据索引。Wave C 受控预算扫描未执行（可选项）。
+- Python 全量测试 537 passed / 5 skipped；同步相关文档与证据索引。Wave C 受控预算扫描未执行（可选项）。
 
 ### 2026-12-19 Spring Cloud Alibaba 云化档（可选叠加层）
 
